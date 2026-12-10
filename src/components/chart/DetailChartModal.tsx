@@ -38,9 +38,11 @@ import {
   Search,
   Bell,
   Plus,
+  Calculator,
 } from 'lucide-react';
 import { useCryptoStore } from '../../store/useCryptoStore';
 import { usePortfolioValuation } from '../../hooks/usePortfolioPrices';
+import { useColorScheme } from '../../hooks/useColorScheme';
 import { fetchHistoricalKlines } from '../../services/binanceApi';
 import { cleanSymbol, formatCurrency, formatPercentage } from '../../utils/formatters';
 import { triggerHaptic } from '../../utils/haptics';
@@ -153,23 +155,23 @@ const RailRow: React.FC<RailRowProps> = React.memo(function RailRow({
       onClick={() => onSwitch(symbol)}
       aria-pressed={isActive}
       title={`${symbol} grafiğine geç`}
-      className={`w-full flex items-center justify-between gap-2 pl-3 pr-3.5 py-2.5 text-left border-b border-b-slate-100 border-l-3 cursor-pointer transition-colors ${
+      className={`w-full flex items-center justify-between gap-2 pl-3 pr-3.5 py-2.5 text-left border-b border-b-slate-100 dark:border-b-slate-800 border-l-3 cursor-pointer transition-colors ${
         isActive
-          ? 'bg-blue-50/70 border-l-blue-600'
-          : 'bg-white border-l-transparent hover:bg-slate-50'
+          ? 'bg-blue-50/70 dark:bg-blue-950/40 border-l-blue-600 dark:border-l-blue-500'
+          : 'bg-white dark:bg-slate-900 border-l-transparent hover:bg-slate-50 dark:hover:bg-slate-800/70'
       }`}
     >
       <div className="min-w-0">
-        <div className={`text-xs font-semibold truncate ${isActive ? 'text-blue-950' : 'text-slate-900'}`}>
+        <div className={`text-xs font-semibold truncate ${isActive ? 'text-blue-950 dark:text-blue-300' : 'text-slate-900 dark:text-slate-100'}`}>
           {cleanSymbol(symbol).base}
         </div>
-        <div className={`text-[11px] font-medium tabular-nums ${isActive ? 'text-blue-700/80' : 'text-slate-500'}`}>
+        <div className={`text-[11px] font-medium tabular-nums ${isActive ? 'text-blue-700/80 dark:text-blue-400' : 'text-slate-500 dark:text-slate-400'}`}>
           {t ? formatCurrency(t.price, 'USD', 1) : '--'}
         </div>
       </div>
       <span
         className={`text-xs font-semibold tabular-nums shrink-0 ${
-          up ? 'text-emerald-700' : 'text-rose-700'
+          up ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'
         }`}
       >
         {t ? formatPercentage(pct) : '--'}
@@ -187,6 +189,10 @@ export const DetailChartModal: React.FC = () => {
   const portfolio = useCryptoStore((state) => state.portfolio);
   const priceAlerts = useCryptoStore((state) => state.priceAlerts);
   const connectionStatus = useCryptoStore((state) => state.connectionStatus);
+  const openTradeCalculator = useCryptoStore((state) => state.openTradeCalculator);
+  const { isDark } = useColorScheme();
+  const isDarkRef = useRef(isDark);
+  isDarkRef.current = isDark;
 
   const isWatchlisted = selectedSymbol ? watchlist.includes(selectedSymbol.toUpperCase()) : false;
   const activeSymbolAlerts = useMemo(
@@ -417,26 +423,27 @@ export const DetailChartModal: React.FC = () => {
     const container = chartContainerRef.current;
     container.innerHTML = '';
 
-    // Clean institutional chart theme
+    // Clean institutional chart theme (reactive to system/manual dark mode)
+    const darkPalette = isDarkRef.current;
     const chart = createChart(container, {
       layout: {
-        background: { type: ColorType.Solid, color: '#ffffff' },
-        textColor: '#475569',
+        background: { type: ColorType.Solid, color: darkPalette ? '#0f172a' : '#ffffff' },
+        textColor: darkPalette ? '#94a3b8' : '#475569',
         fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, sans-serif',
       },
       grid: {
-        vertLines: { color: 'rgba(15, 23, 42, 0.05)' },
-        horzLines: { color: 'rgba(15, 23, 42, 0.05)' },
+        vertLines: { color: darkPalette ? 'rgba(148, 163, 184, 0.08)' : 'rgba(15, 23, 42, 0.05)' },
+        horzLines: { color: darkPalette ? 'rgba(148, 163, 184, 0.08)' : 'rgba(15, 23, 42, 0.05)' },
       },
       crosshair: {
         mode: 1,
       },
       rightPriceScale: {
-        borderColor: '#e2e8f0',
+        borderColor: darkPalette ? '#1e293b' : '#e2e8f0',
         autoScale: true,
       },
       timeScale: {
-        borderColor: '#e2e8f0',
+        borderColor: darkPalette ? '#1e293b' : '#e2e8f0',
         timeVisible: true,
         secondsVisible: false,
       },
@@ -1038,6 +1045,25 @@ export const DetailChartModal: React.FC = () => {
   );
 
   // Support device/browser back button (popstate) and Escape key
+  useEffect(() => {
+    chartRef.current?.applyOptions({
+      layout: {
+        background: { type: ColorType.Solid, color: isDark ? '#0f172a' : '#ffffff' },
+        textColor: isDark ? '#94a3b8' : '#475569',
+      },
+      grid: {
+        vertLines: { color: isDark ? 'rgba(148, 163, 184, 0.08)' : 'rgba(15, 23, 42, 0.05)' },
+        horzLines: { color: isDark ? 'rgba(148, 163, 184, 0.08)' : 'rgba(15, 23, 42, 0.05)' },
+      },
+      rightPriceScale: {
+        borderColor: isDark ? '#1e293b' : '#e2e8f0',
+      },
+      timeScale: {
+        borderColor: isDark ? '#1e293b' : '#e2e8f0',
+      },
+    });
+  }, [isDark]);
+
   const historyPushedRef = useRef(false);
 
   useEffect(() => {
@@ -1111,9 +1137,9 @@ export const DetailChartModal: React.FC = () => {
   const isPriceStale = !ticker || ticker.source === 'cache';
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-slate-50 animate-sheetUp">
+    <div className="fixed inset-0 z-50 flex flex-col bg-slate-50 dark:bg-slate-950 animate-sheetUp">
       {/* Top Bar / Header */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200 bg-white pt-safe w-full max-w-400 mx-auto">
+      <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 pt-safe w-full max-w-400 mx-auto">
         <div className="flex items-center gap-2.5 min-w-0">
           {/* Back Button (Primary navigation) */}
           <button
@@ -1121,18 +1147,18 @@ export const DetailChartModal: React.FC = () => {
             onClick={handleClose}
             title="Geri Dön"
             aria-label="Geri Dön"
-            className="min-h-10 min-w-10 p-2 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 transition-colors cursor-pointer shrink-0 flex items-center justify-center"
+            className="min-h-10 min-w-10 p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors cursor-pointer shrink-0 flex items-center justify-center"
           >
             <ArrowLeft className="w-4 h-4 stroke-[1.75]" />
           </button>
 
-          <div className="w-9 h-9 rounded-lg bg-slate-900 text-white flex items-center justify-center font-semibold text-xs shrink-0">
+          <div className="w-9 h-9 rounded-lg bg-slate-900 dark:bg-blue-600 text-white flex items-center justify-center font-semibold text-xs shrink-0">
             {base.substring(0, 3)}
           </div>
           <div className="min-w-0">
             <div className="flex items-baseline gap-1.5 truncate">
-              <h2 className="text-base sm:text-lg font-semibold text-slate-900 tracking-tight">{base}</h2>
-              <span className="text-xs font-medium text-slate-500">
+              <h2 className="text-base sm:text-lg font-semibold text-slate-900 dark:text-slate-100 tracking-tight">{base}</h2>
+              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
                 / {quote}
               </span>
             </div>
@@ -1155,6 +1181,21 @@ export const DetailChartModal: React.FC = () => {
             <span className="hidden min-[380px]:inline">Al</span>
           </button>
 
+          {/* Position Risk / DCA Calculator Trigger */}
+          <button
+            type="button"
+            onClick={() => {
+              triggerHaptic('light');
+              openTradeCalculator(selectedSymbol);
+            }}
+            className="min-h-10 min-w-10 sm:px-2.5 p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer flex items-center justify-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200"
+            title={`${base} Risk & DCA Hesapla`}
+            aria-label={`${base} risk ve DCA hesaplayıcı`}
+          >
+            <Calculator className="w-4 h-4 stroke-[1.75]" />
+            <span className="hidden sm:inline">Hesapla</span>
+          </button>
+
           {/* Price Alert Trigger */}
           <button
             type="button"
@@ -1162,13 +1203,13 @@ export const DetailChartModal: React.FC = () => {
               triggerHaptic('light');
               setIsAlertModalOpen(true);
             }}
-            className="min-h-10 min-w-10 p-2 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 transition-colors cursor-pointer relative flex items-center justify-center text-slate-700"
+            className="min-h-10 min-w-10 p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer relative flex items-center justify-center text-slate-700 dark:text-slate-200"
             title={`${base} için fiyat alarmı kur`}
             aria-label={`${base} fiyat alarmı`}
           >
             <Bell className="w-4 h-4 stroke-[1.75]" />
             {activeSymbolAlerts.length > 0 && (
-              <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-indigo-600 ring-2 ring-white" />
+              <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-indigo-600 ring-2 ring-white dark:ring-slate-900" />
             )}
           </button>
 
@@ -1181,8 +1222,8 @@ export const DetailChartModal: React.FC = () => {
             }}
             className={`min-h-10 min-w-10 p-2 rounded-lg border transition-colors cursor-pointer flex items-center justify-center ${
               isWatchlisted
-                ? 'bg-amber-50 border-amber-200 text-amber-500'
-                : 'bg-white border-slate-200 text-slate-400 hover:text-slate-700 hover:bg-slate-50'
+                ? 'bg-amber-50 dark:bg-amber-950/50 border-amber-200 dark:border-amber-800/70 text-amber-500'
+                : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700'
             }`}
             title={isWatchlisted ? 'Favorilerden Çıkar' : 'Favorilere Ekle'}
             aria-label={isWatchlisted ? `${base} favorilerden çıkar` : `${base} favorilere ekle`}
@@ -1202,13 +1243,13 @@ export const DetailChartModal: React.FC = () => {
               triggerHaptic('light');
               setIsSettingsOpen(true);
             }}
-            className="min-h-10 min-w-10 p-2 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 transition-colors cursor-pointer relative flex items-center justify-center text-slate-700"
+            className="min-h-10 min-w-10 p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer relative flex items-center justify-center text-slate-700 dark:text-slate-200"
             title="Grafik ve Gösterge Ayarları"
             aria-label="Grafik ve Gösterge Ayarları"
           >
             <SlidersHorizontal className="w-4 h-4 stroke-[1.75]" />
             {(showEMA || !showVolume || showCostLine || chartType !== 'candlestick') && (
-              <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-blue-600 ring-2 ring-white" />
+              <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-blue-600 ring-2 ring-white dark:ring-slate-900" />
             )}
           </button>
 
@@ -1218,7 +1259,7 @@ export const DetailChartModal: React.FC = () => {
             onClick={handleClose}
             title="Kapat"
             aria-label="Kapat"
-            className="hidden sm:flex min-h-10 min-w-10 p-2 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 hover:text-slate-900 transition-colors cursor-pointer items-center justify-center"
+            className="hidden sm:flex min-h-10 min-w-10 p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 transition-colors cursor-pointer items-center justify-center"
           >
             <X className="w-4 h-4 stroke-[1.75]" />
           </button>
@@ -1230,13 +1271,13 @@ export const DetailChartModal: React.FC = () => {
       {/* Chart column */}
       <div className="flex-1 flex flex-col min-w-0 min-h-0">
       {/* Ticker Price & Stats Overview */}
-      <div className="px-4 py-3 bg-white border-b border-slate-200">
+      <div className="px-4 py-3 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800">
         <div className="flex items-baseline justify-between mb-2.5">
           <div className={`flex items-baseline gap-2.5 transition-opacity duration-500 ${isPriceStale ? 'opacity-65 saturate-[.7]' : 'opacity-100'}`}>
             {isPriceStale && (
               <span aria-hidden="true" className="w-1 self-stretch rounded-full bg-amber-400 animate-pulse" />
             )}
-            <span className="text-2xl font-semibold text-slate-900 tracking-tight tabular-nums">
+            <span className="text-2xl font-semibold text-slate-900 dark:text-slate-100 tracking-tight tabular-nums">
               {hoveredData
                 ? formatCurrency(hoveredData.close, 'USD', 1)
                 : ticker
@@ -1247,8 +1288,8 @@ export const DetailChartModal: React.FC = () => {
               <span
                 className={`inline-flex items-center gap-0.5 text-xs font-semibold px-2 py-0.5 rounded-md border tabular-nums ${
                   hoveredData.close >= hoveredData.open
-                    ? 'bg-emerald-50 border-emerald-200/80 text-emerald-700'
-                    : 'bg-rose-50 border-rose-200/80 text-rose-700'
+                    ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200/80 dark:border-emerald-800/70 text-emerald-700 dark:text-emerald-400'
+                    : 'bg-rose-50 dark:bg-rose-950/50 border-rose-200/80 dark:border-rose-800/70 text-rose-700 dark:text-rose-400'
                 }`}
               >
                 {hoveredData.close >= hoveredData.open ? (
@@ -1266,8 +1307,8 @@ export const DetailChartModal: React.FC = () => {
               <span
                 className={`inline-flex items-center gap-0.5 text-xs font-semibold px-2 py-0.5 rounded-md border tabular-nums ${
                   isPositive
-                    ? 'bg-emerald-50 border-emerald-200/80 text-emerald-700'
-                    : 'bg-rose-50 border-rose-200/80 text-rose-700'
+                    ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200/80 dark:border-emerald-800/70 text-emerald-700 dark:text-emerald-400'
+                    : 'bg-rose-50 dark:bg-rose-950/50 border-rose-200/80 dark:border-rose-800/70 text-rose-700 dark:text-rose-400'
                 }`}
               >
                 {isPositive ? (
@@ -1281,11 +1322,11 @@ export const DetailChartModal: React.FC = () => {
           </div>
 
           {hoveredData ? (
-            <span className="text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200/80 px-2 py-0.5 rounded-md tabular-nums">
+            <span className="text-[11px] font-semibold bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-800/70 px-2 py-0.5 rounded-md tabular-nums">
               Mum: {hoveredData.time}
             </span>
           ) : (
-            <span className="text-[11px] font-medium text-slate-500 uppercase tracking-wider">
+            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">
               24S Piyasa
             </span>
           )}
@@ -1294,29 +1335,29 @@ export const DetailChartModal: React.FC = () => {
         {/* Stable 4-card Grid: Zero layout shifts whether inspecting candle or viewing 24h stats */}
         {hoveredData ? (
           <div className="grid grid-cols-4 gap-2 text-xs tabular-nums">
-            <div className="bg-slate-50 border border-slate-200/70 rounded-lg p-2 min-w-0">
-              <span className="text-[11px] text-slate-500 block font-medium truncate">Açılış</span>
-              <span className="text-slate-900 font-semibold text-xs truncate block">
+            <div className="bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/80 rounded-lg p-2 min-w-0">
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 block font-medium truncate">Açılış</span>
+              <span className="text-slate-900 dark:text-slate-100 font-semibold text-xs truncate block">
                 {formatCurrency(hoveredData.open, 'USD', 1)}
               </span>
             </div>
-            <div className="bg-slate-50 border border-slate-200/70 rounded-lg p-2 min-w-0">
-              <span className="text-[11px] text-emerald-700 block font-medium truncate">Yüksek</span>
-              <span className="text-emerald-700 font-semibold text-xs truncate block">
+            <div className="bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/80 rounded-lg p-2 min-w-0">
+              <span className="text-[11px] text-emerald-700 dark:text-emerald-400 block font-medium truncate">Yüksek</span>
+              <span className="text-emerald-700 dark:text-emerald-400 font-semibold text-xs truncate block">
                 {formatCurrency(hoveredData.high, 'USD', 1)}
               </span>
             </div>
-            <div className="bg-slate-50 border border-slate-200/70 rounded-lg p-2 min-w-0">
-              <span className="text-[11px] text-rose-700 block font-medium truncate">Düşük</span>
-              <span className="text-rose-700 font-semibold text-xs truncate block">
+            <div className="bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/80 rounded-lg p-2 min-w-0">
+              <span className="text-[11px] text-rose-700 dark:text-rose-400 block font-medium truncate">Düşük</span>
+              <span className="text-rose-700 dark:text-rose-400 font-semibold text-xs truncate block">
                 {formatCurrency(hoveredData.low, 'USD', 1)}
               </span>
             </div>
-            <div className="bg-slate-50 border border-slate-200/70 rounded-lg p-2 min-w-0">
-              <span className="text-[11px] text-slate-500 block font-medium truncate">Kapanış</span>
+            <div className="bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/80 rounded-lg p-2 min-w-0">
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 block font-medium truncate">Kapanış</span>
               <span
                 className={`font-semibold text-xs truncate block ${
-                  hoveredData.close >= hoveredData.open ? 'text-emerald-700' : 'text-rose-700'
+                  hoveredData.close >= hoveredData.open ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'
                 }`}
               >
                 {formatCurrency(hoveredData.close, 'USD', 1)}
@@ -1325,29 +1366,29 @@ export const DetailChartModal: React.FC = () => {
           </div>
         ) : (
           <div className="grid grid-cols-4 gap-2 text-xs tabular-nums">
-            <div className="bg-slate-50 border border-slate-200/70 rounded-lg p-2 min-w-0">
-              <span className="text-[11px] text-slate-500 block font-medium truncate">24s Yüksek</span>
-              <span className="text-slate-900 font-semibold text-xs truncate block">
+            <div className="bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/80 rounded-lg p-2 min-w-0">
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 block font-medium truncate">24s Yüksek</span>
+              <span className="text-slate-900 dark:text-slate-100 font-semibold text-xs truncate block">
                 {ticker ? formatCurrency(ticker.high24h, 'USD', 1) : '--'}
               </span>
             </div>
-            <div className="bg-slate-50 border border-slate-200/70 rounded-lg p-2 min-w-0">
-              <span className="text-[11px] text-slate-500 block font-medium truncate">24s Düşük</span>
-              <span className="text-slate-900 font-semibold text-xs truncate block">
+            <div className="bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/80 rounded-lg p-2 min-w-0">
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 block font-medium truncate">24s Düşük</span>
+              <span className="text-slate-900 dark:text-slate-100 font-semibold text-xs truncate block">
                 {ticker ? formatCurrency(ticker.low24h, 'USD', 1) : '--'}
               </span>
             </div>
-            <div className="bg-slate-50 border border-slate-200/70 rounded-lg p-2 min-w-0">
-              <span className="text-[11px] text-slate-500 block font-medium truncate">24s Hacim</span>
-              <span className="text-slate-900 font-semibold text-xs truncate block">
+            <div className="bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/80 rounded-lg p-2 min-w-0">
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 block font-medium truncate">24s Hacim</span>
+              <span className="text-slate-900 dark:text-slate-100 font-semibold text-xs truncate block">
                 {ticker?.quoteVolume ? `${(ticker.quoteVolume / 1_000_000).toFixed(1)}M` : '--'}
               </span>
             </div>
-            <div className="bg-slate-50 border border-slate-200/70 rounded-lg p-2 min-w-0">
-              <span className="text-[11px] text-slate-500 block font-medium truncate">24s Değişim</span>
+            <div className="bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/80 rounded-lg p-2 min-w-0">
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 block font-medium truncate">24s Değişim</span>
               <span
                 className={`font-semibold text-xs truncate block ${
-                  isPositive ? 'text-emerald-700' : 'text-rose-700'
+                  isPositive ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'
                 }`}
               >
                 {ticker ? formatPercentage(ticker.changePercent24h) : '--'}
@@ -1358,7 +1399,7 @@ export const DetailChartModal: React.FC = () => {
       </div>
 
       {/* Interval Selector Bar & Quick Interactive Indicator Chips */}
-      <div className="flex items-center justify-between px-4 py-2 bg-slate-50 border-b border-slate-200 gap-2">
+      <div className="flex items-center justify-between px-4 py-2 bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 gap-2">
         <div className="flex items-center gap-1 overflow-x-auto no-scrollbar py-0.5">
           <Clock className="w-3.5 h-3.5 text-slate-400 mr-1 shrink-0" />
           {INTERVALS.map((item) => (
@@ -1368,8 +1409,8 @@ export const DetailChartModal: React.FC = () => {
               onClick={() => handleIntervalChange(item.value)}
               className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors shrink-0 border cursor-pointer ${
                 interval === item.value
-                  ? 'bg-slate-900 text-white border-slate-900 font-semibold'
-                  : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100 hover:text-slate-900'
+                  ? 'bg-slate-900 dark:bg-blue-600 text-white border-slate-900 dark:border-blue-600 font-semibold'
+                  : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-100'
               }`}
             >
               {item.label}
@@ -1388,8 +1429,8 @@ export const DetailChartModal: React.FC = () => {
             title="İşlem Hacmini Aç / Kapat"
             className={`text-[11px] font-semibold px-2 py-1 rounded-md border transition-colors cursor-pointer ${
               showVolume
-                ? 'bg-blue-50 text-blue-700 border-blue-200'
-                : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-100'
+                ? 'bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800/70'
+                : 'bg-white dark:bg-slate-900 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
             }`}
           >
             VOL
@@ -1404,8 +1445,8 @@ export const DetailChartModal: React.FC = () => {
             title="EMA/SMA Trend Çizgilerini Aç / Kapat"
             className={`text-[11px] font-semibold px-2 py-1 rounded-md border transition-colors cursor-pointer ${
               showEMA
-                ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
-                : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-100'
+                ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800/70'
+                : 'bg-white dark:bg-slate-900 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
             }`}
           >
             EMA
@@ -1420,8 +1461,8 @@ export const DetailChartModal: React.FC = () => {
             title="Görünen Mumların Tepe ve Dip Fiyat Seviyelerini Aç / Kapat"
             className={`text-[11px] font-semibold px-2 py-1 rounded-md border transition-colors cursor-pointer ${
               showHighLow
-                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-100'
+                ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/70'
+                : 'bg-white dark:bg-slate-900 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
             }`}
           >
             Tepe/Dip
@@ -1437,8 +1478,8 @@ export const DetailChartModal: React.FC = () => {
               title="Cüzdan Maliyet Çizgisini Aç / Kapat"
               className={`text-[11px] font-semibold px-2 py-1 rounded-md border transition-colors cursor-pointer ${
                 showCostLine
-                  ? 'bg-slate-900 text-white border-slate-900'
-                  : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-100'
+                  ? 'bg-slate-900 dark:bg-blue-600 text-white border-slate-900 dark:border-blue-600'
+                  : 'bg-white dark:bg-slate-900 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
               }`}
             >
               Maliyet
@@ -1448,17 +1489,17 @@ export const DetailChartModal: React.FC = () => {
       </div>
 
       {/* Chart Canvas Area */}
-      <div className="relative flex-1 w-full bg-white overflow-hidden min-h-75">
+      <div className="relative flex-1 w-full bg-white dark:bg-slate-900 overflow-hidden min-h-75">
         {isLoading && (
-          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-white/85 backdrop-blur-xs">
-            <div className="w-7 h-7 border-2 border-slate-200 border-t-blue-600 rounded-full animate-spin mb-2" />
-            <p className="text-xs text-slate-600 font-medium">Grafik verisi yükleniyor...</p>
+          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-white/85 dark:bg-slate-900/85 backdrop-blur-xs">
+            <div className="w-7 h-7 border-2 border-slate-200 dark:border-slate-700 border-t-blue-600 rounded-full animate-spin mb-2" />
+            <p className="text-xs text-slate-600 dark:text-slate-300 font-medium">Grafik verisi yükleniyor...</p>
           </div>
         )}
 
         {error && !isLoading && (
           <div className="absolute inset-0 z-10 flex flex-col items-center justify-center p-4 text-center">
-            <p className="text-xs text-rose-600 font-medium mb-3">{error}</p>
+            <p className="text-xs text-rose-600 dark:text-rose-400 font-medium mb-3">{error}</p>
             <button
               type="button"
               onClick={() => {
@@ -1477,9 +1518,9 @@ export const DetailChartModal: React.FC = () => {
       </div>
 
       {/* Desktop side rail: live favorites — click to switch chart without closing */}
-      <aside className="hidden lg:flex flex-col w-72 shrink-0 border-l border-slate-200 bg-white min-h-0">
-        <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-slate-100 shrink-0">
-          <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-700">
+      <aside className="hidden lg:flex flex-col w-72 shrink-0 border-l border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 min-h-0">
+        <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-slate-100 dark:border-slate-800 shrink-0">
+          <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200">
             <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
             İzleme Listesi
           </span>
@@ -1494,7 +1535,7 @@ export const DetailChartModal: React.FC = () => {
         </div>
 
         {/* Rail search (desktop) */}
-        <div className="px-3 py-2.5 border-b border-slate-100 shrink-0">
+        <div className="px-3 py-2.5 border-b border-slate-100 dark:border-slate-800 shrink-0">
           <div className="relative">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none" />
             <input
@@ -1503,14 +1544,14 @@ export const DetailChartModal: React.FC = () => {
               onChange={(e) => setRailQuery(e.target.value)}
               placeholder="Sembol ara..."
               aria-label="İzleme listesinde sembol ara"
-              className="w-full min-h-9 pl-8 pr-7 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15"
+              className="w-full min-h-9 pl-8 pr-7 py-1.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-medium text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:bg-white dark:focus:bg-slate-900 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15"
             />
             {railQuery && (
               <button
                 type="button"
                 onClick={() => setRailQuery('')}
                 aria-label="Aramayı temizle"
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -1521,8 +1562,8 @@ export const DetailChartModal: React.FC = () => {
         <div className="flex-1 overflow-y-auto no-scrollbar">
           {/* Current symbol outside watchlist lives in its own stable group */}
           {showActiveGroup && activeRailSymbol && (
-            <div className="border-b border-slate-200">
-              <div className="px-3.5 pt-2 pb-1.5 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+            <div className="border-b border-slate-200 dark:border-slate-800">
+              <div className="px-3.5 pt-2 pb-1.5 bg-slate-50 dark:bg-slate-950 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-blue-600" />
                 Aktif Sembol
               </div>
@@ -1536,7 +1577,7 @@ export const DetailChartModal: React.FC = () => {
           )}
 
           {/* Favorites keep watchlist order forever — selection never re-sorts */}
-          <div className="sticky top-0 z-10 px-3.5 py-2 bg-slate-50 border-b border-slate-100 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+          <div className="sticky top-0 z-10 px-3.5 py-2 bg-slate-50 dark:bg-slate-950 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             <span>
               Favoriler ({filteredFavorites.length}
               {railQueryClean ? `/${railFavorites.length}` : ''})
@@ -1546,15 +1587,15 @@ export const DetailChartModal: React.FC = () => {
 
           {railFavorites.length === 0 ? (
             <div className="p-5 text-center">
-              <Star className="w-6 h-6 mx-auto text-slate-300 mb-2" />
-              <p className="text-xs text-slate-500 leading-relaxed">
+              <Star className="w-6 h-6 mx-auto text-slate-300 dark:text-slate-600 mb-2" />
+              <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
                 Favori listeniz boş. Piyasa sekmesinden yıldızlayın; anında buraya düşer.
               </p>
             </div>
           ) : filteredFavorites.length === 0 ? (
             <div className="p-5 text-center">
-              <Search className="w-5 h-5 mx-auto text-slate-300 mb-2" />
-              <p className="text-xs text-slate-500 leading-relaxed">
+              <Search className="w-5 h-5 mx-auto text-slate-300 dark:text-slate-600 mb-2" />
+              <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
                 &quot;{railQuery}&quot; için eşleşme bulunamadı.
               </p>
             </div>
@@ -1573,7 +1614,7 @@ export const DetailChartModal: React.FC = () => {
       </aside>
       </div>
 
-      <div className="pb-safe bg-white border-t border-slate-200 w-full max-w-400 mx-auto" />
+      <div className="pb-safe bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 w-full max-w-400 mx-auto" />
 
       {/* Quick Settings Bottom Sheet Drawer */}
       {isSettingsOpen && (
@@ -1582,7 +1623,7 @@ export const DetailChartModal: React.FC = () => {
           onClose={() => setIsSettingsOpen(false)}
           title={
             <span className="flex items-center gap-2">
-              <SlidersHorizontal className="w-4 h-4 text-blue-600 shrink-0 stroke-[1.75]" />
+              <SlidersHorizontal className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0 stroke-[1.75]" />
               <span>Grafik & Gösterge Ayarları</span>
             </span>
           }
@@ -1591,7 +1632,7 @@ export const DetailChartModal: React.FC = () => {
 
             {/* 1. Grafik Modeli (Chart Style) */}
             <div>
-              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 block mb-2">
+              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 block mb-2">
                 Grafik Tipi
               </span>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -1604,13 +1645,13 @@ export const DetailChartModal: React.FC = () => {
                   }}
                   className={`p-3 rounded-xl border text-left transition cursor-pointer ${
                     chartType === 'candlestick'
-                      ? 'bg-blue-50/70 border-blue-600 ring-1 ring-blue-600 text-slate-900'
-                      : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                      ? 'bg-blue-50/70 dark:bg-blue-950/50 border-blue-600 ring-1 ring-blue-600 text-slate-900 dark:text-slate-100'
+                      : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
                   }`}
                 >
-                  <BarChart2 className={`w-4 h-4 mb-1.5 ${chartType === 'candlestick' ? 'text-blue-600' : 'text-slate-500'}`} />
+                  <BarChart2 className={`w-4 h-4 mb-1.5 ${chartType === 'candlestick' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-500 dark:text-slate-400'}`} />
                   <div className="text-xs font-semibold">Klasik Mum</div>
-                  <div className="text-[11px] text-slate-500">Standart OHLC</div>
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400">Standart OHLC</div>
                 </button>
 
                 <button
@@ -1622,13 +1663,13 @@ export const DetailChartModal: React.FC = () => {
                   }}
                   className={`p-3 rounded-xl border text-left transition cursor-pointer ${
                     chartType === 'heikin'
-                      ? 'bg-blue-50/70 border-blue-600 ring-1 ring-blue-600 text-slate-900'
-                      : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                      ? 'bg-blue-50/70 dark:bg-blue-950/50 border-blue-600 ring-1 ring-blue-600 text-slate-900 dark:text-slate-100'
+                      : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
                   }`}
                 >
-                  <Activity className={`w-4 h-4 mb-1.5 ${chartType === 'heikin' ? 'text-blue-600' : 'text-slate-500'}`} />
+                  <Activity className={`w-4 h-4 mb-1.5 ${chartType === 'heikin' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-500 dark:text-slate-400'}`} />
                   <div className="text-xs font-semibold">Heikin-Ashi</div>
-                  <div className="text-[11px] text-slate-500">Trend akışı</div>
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400">Trend akışı</div>
                 </button>
 
                 <button
@@ -1640,13 +1681,13 @@ export const DetailChartModal: React.FC = () => {
                   }}
                   className={`p-3 rounded-xl border text-left transition cursor-pointer ${
                     chartType === 'volume'
-                      ? 'bg-blue-50/70 border-blue-600 ring-1 ring-blue-600 text-slate-900'
-                      : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                      ? 'bg-blue-50/70 dark:bg-blue-950/50 border-blue-600 ring-1 ring-blue-600 text-slate-900 dark:text-slate-100'
+                      : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
                   }`}
                 >
-                  <CandlestickChart className={`w-4 h-4 mb-1.5 ${chartType === 'volume' ? 'text-blue-600' : 'text-slate-500'}`} />
+                  <CandlestickChart className={`w-4 h-4 mb-1.5 ${chartType === 'volume' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-500 dark:text-slate-400'}`} />
                   <div className="text-xs font-semibold">Hacim Mumu</div>
-                  <div className="text-[11px] text-slate-500">Hacim kalınlığı</div>
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400">Hacim kalınlığı</div>
                 </button>
 
                 <button
@@ -1658,20 +1699,20 @@ export const DetailChartModal: React.FC = () => {
                   }}
                   className={`p-3 rounded-xl border text-left transition cursor-pointer ${
                     chartType === 'area'
-                      ? 'bg-blue-50/70 border-blue-600 ring-1 ring-blue-600 text-slate-900'
-                      : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                      ? 'bg-blue-50/70 dark:bg-blue-950/50 border-blue-600 ring-1 ring-blue-600 text-slate-900 dark:text-slate-100'
+                      : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
                   }`}
                 >
-                  <LineChart className={`w-4 h-4 mb-1.5 ${chartType === 'area' ? 'text-blue-600' : 'text-slate-500'}`} />
+                  <LineChart className={`w-4 h-4 mb-1.5 ${chartType === 'area' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-500 dark:text-slate-400'}`} />
                   <div className="text-xs font-semibold">Alan / Çizgi</div>
-                  <div className="text-[11px] text-slate-500">Sürekli dalga</div>
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400">Sürekli dalga</div>
                 </button>
               </div>
             </div>
 
             {/* 2. Teknik Göstergeler (Indicators) */}
             <div>
-              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 block mb-2">
+              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 block mb-2">
                 Teknik Katmanlar & Göstergeler
               </span>
               <div className="space-y-2">
@@ -1684,18 +1725,18 @@ export const DetailChartModal: React.FC = () => {
                     triggerHaptic('light');
                     handleToggleHighLow();
                   }}
-                  className="w-full p-3 bg-white border border-slate-200 rounded-xl flex items-center justify-between gap-3 text-left cursor-pointer hover:bg-slate-50 transition-colors"
+                  className="w-full p-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl flex items-center justify-between gap-3 text-left cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
                 >
                   <div className="flex items-center gap-3">
-                    <TrendingUp className="w-4 h-4 text-emerald-600 shrink-0 stroke-[1.75]" />
+                    <TrendingUp className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 stroke-[1.75]" />
                     <div>
-                      <div className="text-xs font-semibold text-slate-900">Tepe & Dip Seviyeleri</div>
-                      <div className="text-[11px] text-slate-500">Ekranda görünen mumların sayısal tepe ve dip fiyat çizgileri</div>
+                      <div className="text-xs font-semibold text-slate-900 dark:text-slate-100">Tepe & Dip Seviyeleri</div>
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400">Ekranda görünen mumların sayısal tepe ve dip fiyat çizgileri</div>
                     </div>
                   </div>
                   <div
                     className={`w-10 h-6 rounded-full p-0.5 transition-colors shrink-0 ${
-                      showHighLow ? 'bg-blue-600' : 'bg-slate-300'
+                      showHighLow ? 'bg-blue-600' : 'bg-slate-300 dark:bg-slate-700'
                     }`}
                   >
                     <div
@@ -1715,18 +1756,18 @@ export const DetailChartModal: React.FC = () => {
                     triggerHaptic('light');
                     setShowVolume(!showVolume);
                   }}
-                  className="w-full p-3 bg-white border border-slate-200 rounded-xl flex items-center justify-between gap-3 text-left cursor-pointer hover:bg-slate-50 transition-colors"
+                  className="w-full p-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl flex items-center justify-between gap-3 text-left cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
                 >
                   <div className="flex items-center gap-3">
-                    <Layers className="w-4 h-4 text-slate-600 shrink-0 stroke-[1.75]" />
+                    <Layers className="w-4 h-4 text-slate-600 dark:text-slate-400 shrink-0 stroke-[1.75]" />
                     <div>
-                      <div className="text-xs font-semibold text-slate-900">İşlem Hacmi (VOL Barları)</div>
-                      <div className="text-[11px] text-slate-500">Alt panelde yeşil/kırmızı hacim histogramı</div>
+                      <div className="text-xs font-semibold text-slate-900 dark:text-slate-100">İşlem Hacmi (VOL Barları)</div>
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400">Alt panelde yeşil/kırmızı hacim histogramı</div>
                     </div>
                   </div>
                   <div
                     className={`w-10 h-6 rounded-full p-0.5 transition-colors shrink-0 ${
-                      showVolume ? 'bg-blue-600' : 'bg-slate-300'
+                      showVolume ? 'bg-blue-600' : 'bg-slate-300 dark:bg-slate-700'
                     }`}
                   >
                     <div
@@ -1746,18 +1787,18 @@ export const DetailChartModal: React.FC = () => {
                     triggerHaptic('light');
                     setShowEMA(!showEMA);
                   }}
-                  className="w-full p-3 bg-white border border-slate-200 rounded-xl flex items-center justify-between gap-3 text-left cursor-pointer hover:bg-slate-50 transition-colors"
+                  className="w-full p-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl flex items-center justify-between gap-3 text-left cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
                 >
                   <div className="flex items-center gap-3">
-                    <Activity className="w-4 h-4 text-blue-600 shrink-0 stroke-[1.75]" />
+                    <Activity className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0 stroke-[1.75]" />
                     <div>
-                      <div className="text-xs font-semibold text-slate-900">Hareketli Ortalamalar (EMA 20 & SMA 50)</div>
-                      <div className="text-[11px] text-slate-500">Kısa ve orta vadeli trend kılavuzları</div>
+                      <div className="text-xs font-semibold text-slate-900 dark:text-slate-100">Hareketli Ortalamalar (EMA 20 & SMA 50)</div>
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400">Kısa ve orta vadeli trend kılavuzları</div>
                     </div>
                   </div>
                   <div
                     className={`w-10 h-6 rounded-full p-0.5 transition-colors shrink-0 ${
-                      showEMA ? 'bg-blue-600' : 'bg-slate-300'
+                      showEMA ? 'bg-blue-600' : 'bg-slate-300 dark:bg-slate-700'
                     }`}
                   >
                     <div
@@ -1778,20 +1819,20 @@ export const DetailChartModal: React.FC = () => {
                       triggerHaptic('light');
                       handleToggleCostLine();
                     }}
-                    className="w-full p-3 bg-white border border-slate-200 rounded-xl flex items-center justify-between gap-3 text-left cursor-pointer hover:bg-slate-50 transition-colors"
+                    className="w-full p-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl flex items-center justify-between gap-3 text-left cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
                   >
                     <div className="flex items-center gap-3">
-                      <Tag className="w-4 h-4 text-amber-600 shrink-0 stroke-[1.75]" />
+                      <Tag className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 stroke-[1.75]" />
                       <div>
-                        <div className="text-xs font-semibold text-slate-900">Cüzdan Maliyeti</div>
-                        <div className="text-[11px] text-slate-500 tabular-nums">
+                        <div className="text-xs font-semibold text-slate-900 dark:text-slate-100">Cüzdan Maliyeti</div>
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                           {formatCurrency(userCostUsd, 'USD', 1)} seviyesinde referans çizgisi
                         </div>
                       </div>
                     </div>
                     <div
                       className={`w-10 h-6 rounded-full p-0.5 transition-colors shrink-0 ${
-                        showCostLine ? 'bg-blue-600' : 'bg-slate-300'
+                        showCostLine ? 'bg-blue-600' : 'bg-slate-300 dark:bg-slate-700'
                       }`}
                     >
                       <div
@@ -1807,7 +1848,7 @@ export const DetailChartModal: React.FC = () => {
 
             {/* 3. Zaman Dilimleri (Intervals) */}
             <div>
-              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 block mb-2">
+              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 block mb-2">
                 Zaman Periyodu
               </span>
               <div className="grid grid-cols-7 gap-1.5">
@@ -1821,8 +1862,8 @@ export const DetailChartModal: React.FC = () => {
                     }}
                     className={`py-2 rounded-lg text-xs font-semibold border text-center transition cursor-pointer ${
                       interval === item.value
-                        ? 'bg-slate-900 text-white border-slate-900'
-                        : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                        ? 'bg-slate-900 dark:bg-blue-600 text-white border-slate-900 dark:border-blue-600'
+                        : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'
                     }`}
                   >
                     {item.label}

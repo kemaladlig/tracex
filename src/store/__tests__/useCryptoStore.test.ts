@@ -31,11 +31,15 @@ beforeEach(() => {
   useCryptoStore.setState({
     watchlist: ['BTCUSDT'],
     portfolio: [],
+    transactions: [],
+    targetWeights: {},
     portfolioGroups: [
       {
         id: 'group-main',
         name: 'Portföy 1',
         assets: [],
+        transactions: [],
+        targetWeights: {},
         realizedPnL: 0,
         createdAt: 1,
       },
@@ -124,5 +128,36 @@ describe('useCryptoStore', () => {
 
     store.removePriceAlert(state.priceAlerts[0].id);
     expect(useCryptoStore.getState().priceAlerts).toHaveLength(0);
+  });
+
+  it('auto-records buy, dca, edit, and sell transactions per portfolio group and isolates targetWeights', () => {
+    const store = useCryptoStore.getState();
+
+    store.addPortfolioAsset({ symbol: 'BTCUSDT', amount: 0.2, buyPrice: 80000 });
+    store.addPortfolioAsset({ symbol: 'BTCUSDT', amount: 0.1, buyPrice: 95000 });
+
+    const btc = useCryptoStore.getState().portfolio.find((a) => a.symbol === 'BTCUSDT')!;
+    store.updatePortfolioAsset(btc.id, { amount: 0.3, buyPrice: 84000 });
+    store.sellPortfolioAsset(btc.id, 0.1, 90000);
+    store.setTargetWeights({ BTCUSDT: 65, ETHUSDT: 35 });
+
+    const mainState = useCryptoStore.getState();
+    expect(mainState.transactions).toHaveLength(4);
+    expect(mainState.transactions[0].type).toBe('sell');
+    expect(mainState.transactions[0].realizedPnLUsd).toBeCloseTo(600, 2);
+    expect(mainState.transactions[1].type).toBe('edit');
+    expect(mainState.transactions[2].type).toBe('dca');
+    expect(mainState.transactions[3].type).toBe('buy');
+    expect(mainState.targetWeights).toEqual({ BTCUSDT: 65, ETHUSDT: 35 });
+
+    const secondId = mainState.createPortfolioGroup('Uzun Vade');
+    expect(useCryptoStore.getState().transactions).toHaveLength(0);
+    expect(useCryptoStore.getState().targetWeights).toEqual({});
+
+    useCryptoStore.getState().switchPortfolioGroup('group-main');
+    expect(useCryptoStore.getState().transactions).toHaveLength(4);
+    expect(useCryptoStore.getState().targetWeights).toEqual({ BTCUSDT: 65, ETHUSDT: 35 });
+
+    expect(secondId).toBeTruthy();
   });
 });

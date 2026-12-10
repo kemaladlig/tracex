@@ -35,24 +35,24 @@ interface DecisionBriefProps {
 
 const TONE_CLASSES: Record<Tone, { card: string; label: string; icon: string }> = {
   positive: {
-    card: 'border-emerald-200 bg-emerald-50/50',
-    label: 'bg-emerald-100 text-emerald-800 border-emerald-200',
-    icon: 'text-emerald-600',
+    card: 'border-emerald-200 dark:border-emerald-800/70 bg-emerald-50/50 dark:bg-emerald-950/35',
+    label: 'bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/70',
+    icon: 'text-emerald-600 dark:text-emerald-400',
   },
   warning: {
-    card: 'border-amber-200 bg-amber-50/50',
-    label: 'bg-amber-100 text-amber-800 border-amber-200',
-    icon: 'text-amber-600',
+    card: 'border-amber-200 dark:border-amber-800/70 bg-amber-50/50 dark:bg-amber-950/35',
+    label: 'bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800/70',
+    icon: 'text-amber-600 dark:text-amber-400',
   },
   negative: {
-    card: 'border-rose-200 bg-rose-50/50',
-    label: 'bg-rose-100 text-rose-800 border-rose-200',
-    icon: 'text-rose-600',
+    card: 'border-rose-200 dark:border-rose-800/70 bg-rose-50/50 dark:bg-rose-950/35',
+    label: 'bg-rose-100 dark:bg-rose-950/80 text-rose-800 dark:text-rose-300 border-rose-200 dark:border-rose-800/70',
+    icon: 'text-rose-600 dark:text-rose-400',
   },
   neutral: {
-    card: 'border-slate-200 bg-slate-50/70',
-    label: 'bg-slate-200 text-slate-800 border-slate-300',
-    icon: 'text-slate-600',
+    card: 'border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/50',
+    label: 'bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border-slate-300 dark:border-slate-700',
+    icon: 'text-slate-600 dark:text-slate-400',
   },
 };
 
@@ -163,11 +163,11 @@ const CONFIDENCE_LABELS = {
 } as const;
 
 const WatchItem: FC<{ icon: ReactNode; label: string; value: string; tone: Tone }> = ({ icon, label, value, tone }) => (
-  <div className="flex min-w-0 items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2.5">
+  <div className="flex min-w-0 items-center gap-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/60 px-3 py-2.5">
     <span className={TONE_CLASSES[tone].icon}>{icon}</span>
     <div className="min-w-0">
-      <p className="text-[11px] font-medium text-slate-500">{label}</p>
-      <p className="truncate text-xs font-semibold text-slate-900 tabular-nums">{value}</p>
+      <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">{label}</p>
+      <p className="truncate text-xs font-semibold text-slate-900 dark:text-slate-100 tabular-nums">{value}</p>
     </div>
   </div>
 );
@@ -182,8 +182,8 @@ export const DecisionBrief: FC<DecisionBriefProps> = ({ data }) => {
   const flowTone = data.takerVolume.ratio >= 1 ? 'positive' : 'negative';
 
   return (
-    <section aria-labelledby="decision-brief-title" className="forced-border-fallback mt-4 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs animate-tabEnter">
-      <header className="border-b border-slate-800 bg-slate-900 p-5 text-slate-100">
+    <section aria-labelledby="decision-brief-title" className="forced-border-fallback mt-4 overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs animate-tabEnter">
+      <header className="border-b border-slate-800 bg-slate-900 dark:bg-slate-950 p-5 text-slate-100">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-blue-400">
@@ -213,14 +213,14 @@ export const DecisionBrief: FC<DecisionBriefProps> = ({ data }) => {
                 <CheckCircle2 className={`mt-0.5 h-5 w-5 shrink-0 stroke-[1.75] ${TONE_CLASSES[summary.tone].icon}`} />
               )}
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Genel yönlendirme</p>
-                <p className="mt-0.5 text-base font-semibold text-slate-900">{summary.label}</p>
-                <p className="mt-1 max-w-3xl text-xs leading-relaxed text-slate-600">{summary.detail}</p>
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Genel yönlendirme</p>
+                <p className="mt-0.5 text-base font-semibold text-slate-900 dark:text-slate-100">{summary.label}</p>
+                <p className="mt-1 max-w-3xl text-xs leading-relaxed text-slate-600 dark:text-slate-300">{summary.detail}</p>
               </div>
             </div>
             <div className="text-right tabular-nums">
-              <p className="text-[11px] font-medium text-slate-500">Risk skoru</p>
-              <p className="text-2xl font-semibold leading-none text-slate-900 mt-0.5">{data.macroPhase.riskScore}<span className="text-xs font-medium text-slate-500">/10</span></p>
+              <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Risk skoru</p>
+              <p className="text-2xl font-semibold leading-none text-slate-900 dark:text-slate-100 mt-0.5">{data.macroPhase.riskScore}<span className="text-xs font-medium text-slate-500 dark:text-slate-400">/10</span></p>
             </div>
           </div>
         </div>
@@ -235,17 +235,17 @@ export const DecisionBrief: FC<DecisionBriefProps> = ({ data }) => {
                   <div className="flex items-center gap-2">
                     <Icon className={`h-4 w-4 stroke-[1.75] ${classes.icon}`} />
                     <div>
-                      <h3 className="text-xs font-semibold text-slate-900">{plan.label}</h3>
-                      <p className="text-[11px] text-slate-500">{plan.timeframe}</p>
+                      <h3 className="text-xs font-semibold text-slate-900 dark:text-slate-100">{plan.label}</h3>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400">{plan.timeframe}</p>
                     </div>
                   </div>
                   <span className={`shrink-0 rounded-md border px-2 py-0.5 text-[11px] font-semibold ${classes.label}`}>{plan.stance}</span>
                 </div>
-                <p className="mt-3 text-xs font-semibold leading-relaxed text-slate-800">{plan.action}</p>
-                <p className="mt-1.5 text-xs leading-relaxed text-slate-600">{plan.reason}</p>
-                <div className="mt-auto border-t border-slate-200/70 pt-3">
-                  <p className="text-[11px] font-medium text-slate-500">Teyit arayın</p>
-                  <p className="mt-0.5 text-xs font-semibold leading-relaxed text-slate-800">{plan.trigger}</p>
+                <p className="mt-3 text-xs font-semibold leading-relaxed text-slate-800 dark:text-slate-100">{plan.action}</p>
+                <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">{plan.reason}</p>
+                <div className="mt-auto border-t border-slate-200/70 dark:border-slate-700/70 pt-3">
+                  <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Teyit arayın</p>
+                  <p className="mt-0.5 text-xs font-semibold leading-relaxed text-slate-800 dark:text-slate-200">{plan.trigger}</p>
                 </div>
               </article>
             );
@@ -254,8 +254,8 @@ export const DecisionBrief: FC<DecisionBriefProps> = ({ data }) => {
 
         <div className="mt-4">
           <div className="mb-2.5 flex items-center justify-between gap-2">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">İzlenecek Teyitler</h3>
-            <span className="text-[11px] text-slate-500">Canlı sinyal radarı</span>
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">İzlenecek Teyitler</h3>
+            <span className="text-[11px] text-slate-500 dark:text-slate-400">Canlı sinyal radarı</span>
           </div>
           <div className="grid gap-2.5 sm:grid-cols-3">
             <WatchItem
@@ -279,8 +279,8 @@ export const DecisionBrief: FC<DecisionBriefProps> = ({ data }) => {
           </div>
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3 text-xs text-slate-500">
-          <AlertTriangle className="h-3.5 w-3.5 text-amber-600 stroke-[1.75]" />
+        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-100 dark:border-slate-800 pt-3 text-xs text-slate-500 dark:text-slate-400">
+          <AlertTriangle className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400 stroke-[1.75]" />
           <span>{staleCount > 0 ? `${staleCount} kaynak gecikti; karar güveni düşüktür.` : 'Tüm kaynaklar güncel görünüyor.'}</span>
           <span className="ml-auto tabular-nums">Son tarama: {data.meta.updatedAt ? new Date(data.meta.updatedAt).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' }) : 'bilinmiyor'}</span>
         </div>

@@ -8,10 +8,29 @@ import type {
   PortfolioAsset,
   PortfolioBackupData,
   PortfolioGroup,
+  PortfolioTransaction,
   PriceAlert,
   TabType,
   TickerData,
 } from '../types/crypto';
+
+const MAX_TRANSACTIONS_PER_GROUP = 300;
+
+const appendTransactions = (
+  existing: PortfolioTransaction[] | undefined,
+  incoming: PortfolioTransaction[]
+): PortfolioTransaction[] => {
+  const safeExisting = Array.isArray(existing) ? existing : [];
+  return [...incoming, ...safeExisting].slice(0, MAX_TRANSACTIONS_PER_GROUP);
+};
+
+const createTransactionRecord = (
+  tx: Omit<PortfolioTransaction, 'id' | 'timestamp'>
+): PortfolioTransaction => ({
+  ...tx,
+  id: `tx-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
+  timestamp: Date.now(),
+});
 
 interface CryptoState {
   // Watchlist & Portfolio Groups (Persisted)
@@ -19,6 +38,8 @@ interface CryptoState {
   portfolioGroups: PortfolioGroup[];
   activeGroupId: string;
   portfolio: PortfolioAsset[];
+  transactions: PortfolioTransaction[];
+  targetWeights: Record<string, number>;
   hideBalances: boolean;
   displayCurrency: Currency;
   realizedPnL: number;
@@ -33,6 +54,9 @@ interface CryptoState {
   selectedCoinForChart: string | null;
   connectionStatus: ConnectionStatus;
   recentTriggeredAlerts: PriceAlert[];
+  isCommandPaletteOpen: boolean;
+  isCalculatorOpen: boolean;
+  calculatorSymbol: string | null;
 
   activeMarketSymbols: string[];
   setActiveMarketSymbols: (symbols: string[]) => void;
@@ -77,6 +101,17 @@ interface CryptoState {
   triggerPriceAlerts: (ids: string[]) => void;
   dismissTriggeredAlert: (id: string) => void;
   clearTriggeredAlerts: () => void;
+
+  // Target Weights & Transaction Ledger Actions
+  setTargetWeights: (weights: Record<string, number>) => void;
+  removeTransaction: (id: string) => void;
+  clearTransactions: () => void;
+
+  // Ephemeral Command Palette & Calculator Modals
+  openCommandPalette: () => void;
+  closeCommandPalette: () => void;
+  openTradeCalculator: (symbol?: string) => void;
+  closeTradeCalculator: () => void;
 }
 
 const DEFAULT_WATCHLIST = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'USDTTRY'];
@@ -105,6 +140,8 @@ const DEFAULT_GROUPS: PortfolioGroup[] = [
     assets: DEFAULT_INITIAL_ASSETS,
     realizedPnL: 0,
     createdAt: Date.now() - 86400000 * 30,
+    transactions: [],
+    targetWeights: {},
   },
   {
     id: 'group-spot',
@@ -112,6 +149,8 @@ const DEFAULT_GROUPS: PortfolioGroup[] = [
     assets: [],
     realizedPnL: 0,
     createdAt: Date.now() - 86400000 * 10,
+    transactions: [],
+    targetWeights: {},
   },
 ];
 
@@ -151,6 +190,8 @@ export const useCryptoStore = create<CryptoState>()(
       portfolioGroups: DEFAULT_GROUPS,
       activeGroupId: 'group-main',
       portfolio: DEFAULT_INITIAL_ASSETS,
+      transactions: [],
+      targetWeights: {},
       hideBalances: false,
       displayCurrency: 'TRY',
       realizedPnL: 0,
@@ -163,6 +204,9 @@ export const useCryptoStore = create<CryptoState>()(
       selectedCoinForChart: null,
       connectionStatus: 'connecting',
       recentTriggeredAlerts: [],
+      isCommandPaletteOpen: false,
+      isCalculatorOpen: false,
+      calculatorSymbol: null,
       activeMarketSymbols: [],
       setActiveMarketSymbols: (activeMarketSymbols) => set({ activeMarketSymbols }),
 
@@ -300,12 +344,16 @@ export const useCryptoStore = create<CryptoState>()(
           assets: [],
           realizedPnL: 0,
           createdAt: Date.now(),
+          transactions: [],
+          targetWeights: {},
         };
 
         set({
           portfolioGroups: [...state.portfolioGroups, newGroup],
           activeGroupId: newGroupId,
           portfolio: [],
+          transactions: [],
+          targetWeights: {},
           realizedPnL: 0,
         });
 
@@ -320,6 +368,8 @@ export const useCryptoStore = create<CryptoState>()(
         set({
           activeGroupId: target.id,
           portfolio: [...target.assets],
+          transactions: Array.isArray(target.transactions) ? [...target.transactions] : [],
+          targetWeights: target.targetWeights ? { ...target.targetWeights } : {},
           realizedPnL: target.realizedPnL,
         });
       },
@@ -352,6 +402,8 @@ export const useCryptoStore = create<CryptoState>()(
           portfolioGroups: remaining,
           activeGroupId: nextActive.id,
           portfolio: [...nextActive.assets],
+          transactions: Array.isArray(nextActive.transactions) ? [...nextActive.transactions] : [],
+          targetWeights: nextActive.targetWeights ? { ...nextActive.targetWeights } : {},
           realizedPnL: nextActive.realizedPnL,
         });
 
@@ -397,6 +449,18 @@ export const useCryptoStore = create<CryptoState>()(
               : [],
             realizedPnL: Number(g.realizedPnL) || 0,
             createdAt: Number(g.createdAt) || Date.now(),
+            transactions: Array.isArray(g.transactions)
+              ? g.transactions.filter(
+                  (tx): tx is PortfolioTransaction =>
+                    Boolean(tx) &&
+                    typeof tx.id === 'string' &&
+                    typeof tx.symbol === 'string' &&
+                    Number.isFinite(tx.amount) &&
+                    Number.isFinite(tx.priceUsd)
+                )
+              : [],
+            targetWeights:
+              g.targetWeights && typeof g.targetWeights === 'object' ? g.targetWeights : {},
           }));
 
         if (validGroups.length === 0) {
@@ -425,6 +489,8 @@ export const useCryptoStore = create<CryptoState>()(
           portfolioGroups: validGroups,
           activeGroupId: activeGroup.id,
           portfolio: [...activeGroup.assets],
+          transactions: Array.isArray(activeGroup.transactions) ? [...activeGroup.transactions] : [],
+          targetWeights: activeGroup.targetWeights ? { ...activeGroup.targetWeights } : {},
           realizedPnL: activeGroup.realizedPnL,
           watchlist: Array.isArray(backup.watchlist) && backup.watchlist.length > 0
             ? backup.watchlist
@@ -491,19 +557,34 @@ export const useCryptoStore = create<CryptoState>()(
           updatedPortfolio = [newAsset, ...currentPortfolio];
         }
 
+        const isDca = existingIndex > -1;
+        const txRecord = createTransactionRecord({
+          type: isDca ? 'dca' : 'buy',
+          symbol: cleanSymbol,
+          amount: assetData.amount,
+          priceUsd: incomingUnitCostUsd,
+          totalUsd: assetData.amount * incomingUnitCostUsd,
+          note: isDca ? 'Mevcut pozisyona DCA alımı' : 'Yeni pozisyon açılışı',
+        });
+        const updatedTransactions = appendTransactions(state.transactions, [txRecord]);
+
         const updatedGroups = state.portfolioGroups.map((g) =>
-          g.id === state.activeGroupId ? { ...g, assets: updatedPortfolio } : g
+          g.id === state.activeGroupId
+            ? { ...g, assets: updatedPortfolio, transactions: updatedTransactions }
+            : g
         );
 
         if (!currentWatchlist.includes(cleanSymbol)) {
           set({
             watchlist: [...currentWatchlist, cleanSymbol],
             portfolio: updatedPortfolio,
+            transactions: updatedTransactions,
             portfolioGroups: updatedGroups,
           });
         } else {
           set({
             portfolio: updatedPortfolio,
+            transactions: updatedTransactions,
             portfolioGroups: updatedGroups,
           });
         }
@@ -534,12 +615,25 @@ export const useCryptoStore = create<CryptoState>()(
               : asset
           );
 
+          const txRecord = createTransactionRecord({
+            type: 'edit',
+            symbol: target.symbol,
+            amount: updates.amount,
+            priceUsd: updatedUnitCostUsd,
+            totalUsd: updates.amount * updatedUnitCostUsd,
+            note: 'Pozisyon miktar / maliyet güncellemesi',
+          });
+          const updatedTransactions = appendTransactions(state.transactions, [txRecord]);
+
           const updatedGroups = state.portfolioGroups.map((g) =>
-            g.id === state.activeGroupId ? { ...g, assets: updatedPortfolio } : g
+            g.id === state.activeGroupId
+              ? { ...g, assets: updatedPortfolio, transactions: updatedTransactions }
+              : g
           );
 
           return {
             portfolio: updatedPortfolio,
+            transactions: updatedTransactions,
             portfolioGroups: updatedGroups,
           };
         });
@@ -550,6 +644,7 @@ export const useCryptoStore = create<CryptoState>()(
         const state = get();
         let updatedPortfolio = [...state.portfolio];
         const newWatchlistItems: string[] = [];
+        const newTransactions: PortfolioTransaction[] = [];
 
         incomingAssets.forEach((assetData) => {
           const cleanSymbol = assetData.symbol.trim().toUpperCase();
@@ -596,17 +691,32 @@ export const useCryptoStore = create<CryptoState>()(
             updatedPortfolio.unshift(newAsset);
           }
 
+          newTransactions.push(
+            createTransactionRecord({
+              type: 'import',
+              symbol: cleanSymbol,
+              amount: assetData.amount,
+              priceUsd: incomingUnitCostUsd,
+              totalUsd: assetData.amount * incomingUnitCostUsd,
+              note: 'Akıllı toplu içe aktarım',
+            })
+          );
+
           if (!state.watchlist.includes(cleanSymbol) && !newWatchlistItems.includes(cleanSymbol)) {
             newWatchlistItems.push(cleanSymbol);
           }
         });
 
+        const updatedTransactions = appendTransactions(state.transactions, newTransactions);
         const updatedGroups = state.portfolioGroups.map((g) =>
-          g.id === state.activeGroupId ? { ...g, assets: updatedPortfolio } : g
+          g.id === state.activeGroupId
+            ? { ...g, assets: updatedPortfolio, transactions: updatedTransactions }
+            : g
         );
 
         set({
           portfolio: updatedPortfolio,
+          transactions: updatedTransactions,
           portfolioGroups: updatedGroups,
           watchlist: newWatchlistItems.length > 0 ? [...state.watchlist, ...newWatchlistItems] : state.watchlist,
         });
@@ -642,14 +752,31 @@ export const useCryptoStore = create<CryptoState>()(
         }
 
         const newRealizedPnL = state.realizedPnL + pnl;
+        const txRecord = createTransactionRecord({
+          type: 'sell',
+          symbol: asset.symbol,
+          amount: actualSellAmount,
+          priceUsd: sellUnitPriceUsd,
+          totalUsd: actualSellAmount * sellUnitPriceUsd,
+          realizedPnLUsd: pnl,
+          note: remainingAmount <= 0.00000001 ? 'Tam pozisyon kapanışı' : 'Kısmi satış',
+        });
+        const updatedTransactions = appendTransactions(state.transactions, [txRecord]);
+
         const updatedGroups = state.portfolioGroups.map((g) =>
           g.id === state.activeGroupId
-            ? { ...g, assets: updatedPortfolio, realizedPnL: newRealizedPnL }
+            ? {
+                ...g,
+                assets: updatedPortfolio,
+                realizedPnL: newRealizedPnL,
+                transactions: updatedTransactions,
+              }
             : g
         );
 
         set({
           portfolio: updatedPortfolio,
+          transactions: updatedTransactions,
           realizedPnL: newRealizedPnL,
           portfolioGroups: updatedGroups,
         });
@@ -791,6 +918,51 @@ export const useCryptoStore = create<CryptoState>()(
       setActiveTab: (tab) => set({ activeTab: tab }),
       setSelectedCoinForChart: (symbol) => set({ selectedCoinForChart: symbol }),
       setConnectionStatus: (status) => set({ connectionStatus: status }),
+
+      setTargetWeights: (weights) => {
+        const sanitized: Record<string, number> = {};
+        for (const [sym, val] of Object.entries(weights)) {
+          if (Number.isFinite(val) && val > 0) {
+            sanitized[sym.toUpperCase()] = Math.min(100, Number(val.toFixed(1)));
+          }
+        }
+        set((state) => ({
+          targetWeights: sanitized,
+          portfolioGroups: state.portfolioGroups.map((g) =>
+            g.id === state.activeGroupId ? { ...g, targetWeights: sanitized } : g
+          ),
+        }));
+      },
+
+      removeTransaction: (id) => {
+        set((state) => {
+          const updatedTransactions = state.transactions.filter((tx) => tx.id !== id);
+          return {
+            transactions: updatedTransactions,
+            portfolioGroups: state.portfolioGroups.map((g) =>
+              g.id === state.activeGroupId ? { ...g, transactions: updatedTransactions } : g
+            ),
+          };
+        });
+      },
+
+      clearTransactions: () => {
+        set((state) => ({
+          transactions: [],
+          portfolioGroups: state.portfolioGroups.map((g) =>
+            g.id === state.activeGroupId ? { ...g, transactions: [] } : g
+          ),
+        }));
+      },
+
+      openCommandPalette: () => set({ isCommandPaletteOpen: true }),
+      closeCommandPalette: () => set({ isCommandPaletteOpen: false }),
+      openTradeCalculator: (symbol) =>
+        set({
+          isCalculatorOpen: true,
+          calculatorSymbol: symbol ? symbol.toUpperCase() : null,
+        }),
+      closeTradeCalculator: () => set({ isCalculatorOpen: false }),
     }),
     {
       name: 'tracex-storage-v3',
@@ -800,6 +972,8 @@ export const useCryptoStore = create<CryptoState>()(
         portfolioGroups: state.portfolioGroups,
         activeGroupId: state.activeGroupId,
         portfolio: state.portfolio,
+        transactions: state.transactions,
+        targetWeights: state.targetWeights,
         hideBalances: state.hideBalances,
         displayCurrency: state.displayCurrency,
         realizedPnL: state.realizedPnL,
@@ -848,6 +1022,9 @@ export const useCryptoStore = create<CryptoState>()(
                 name: g.name || `Portföy ${idx + 1}`,
                 assets: safeAssets,
                 realizedPnL: typeof g.realizedPnL === 'number' ? g.realizedPnL : 0,
+                transactions: Array.isArray(g.transactions) ? g.transactions : [],
+                targetWeights:
+                  g.targetWeights && typeof g.targetWeights === 'object' ? g.targetWeights : {},
               };
             });
           }
@@ -861,6 +1038,8 @@ export const useCryptoStore = create<CryptoState>()(
 
           state.activeGroupId = active.id;
           state.portfolio = Array.isArray(active.assets) ? [...active.assets] : [];
+          state.transactions = Array.isArray(active.transactions) ? [...active.transactions] : [];
+          state.targetWeights = active.targetWeights ? { ...active.targetWeights } : {};
           state.realizedPnL = active.realizedPnL || 0;
         } catch (err) {
           console.warn('TraceX store rehydration fallback applied:', err);

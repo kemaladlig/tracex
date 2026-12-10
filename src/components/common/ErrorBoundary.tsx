@@ -47,25 +47,25 @@ export class ErrorBoundary extends Component<Props, State> {
   public render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col items-center justify-center p-4">
-          <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl p-6 shadow-sm text-center">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-rose-50 border border-rose-200/80 rounded-full mb-4">
-              <AlertTriangle className="w-3.5 h-3.5 text-rose-600 stroke-[1.75]" />
-              <span className="text-xs font-semibold text-rose-700">
+        <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col items-center justify-center p-4">
+          <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm text-center">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-rose-50 dark:bg-rose-500/15 border border-rose-200/80 dark:border-rose-500/30 rounded-full mb-4">
+              <AlertTriangle className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400 stroke-[1.75]" />
+              <span className="text-xs font-semibold text-rose-700 dark:text-rose-300">
                 Sistem Kurtarma Modu
               </span>
             </div>
 
-            <h1 className="text-lg font-semibold text-slate-900 mb-2 tracking-tight text-balance">
+            <h1 className="text-lg font-semibold text-slate-900 dark:text-slate-100 mb-2 tracking-tight text-balance">
               Arayüz Yüklenirken Bir Hata Oluştu
             </h1>
 
-            <p className="text-xs text-slate-600 mb-4 leading-relaxed">
+            <p className="text-xs text-slate-600 dark:text-slate-300 mb-4 leading-relaxed">
               Önbellekte eski sürüm dosyaları kalmış veya geçici bir veri uyumsuzluğu yaşanmış olabilir. Portföy verileriniz yerel depolamada güvendedir.
             </p>
 
             {this.state.error && (
-              <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg text-left mb-5 overflow-x-auto text-xs text-slate-700 font-mono">
+              <div className="p-3 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-lg text-left mb-5 overflow-x-auto text-xs text-slate-700 dark:text-slate-200 font-mono">
                 {this.state.error.message || 'Bilinmeyen çalışma zamanı hatası.'}
               </div>
             )}
@@ -83,7 +83,7 @@ export class ErrorBoundary extends Component<Props, State> {
               <button
                 type="button"
                 onClick={this.handleClearAndReset}
-                className="flex-1 min-h-11 flex items-center justify-center gap-1.5 py-2.5 px-4 bg-white hover:bg-slate-50 border border-slate-300 rounded-lg shadow-2xs font-semibold text-xs transition-colors cursor-pointer text-slate-700 active:scale-[0.98]"
+                className="flex-1 min-h-11 flex items-center justify-center gap-1.5 py-2.5 px-4 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 rounded-lg shadow-2xs font-semibold text-xs transition-colors cursor-pointer text-slate-700 dark:text-slate-200 active:scale-[0.98]"
               >
                 <Trash2 className="w-3.5 h-3.5 stroke-[1.75]" />
                 <span>Önbelleği Temizle</span>

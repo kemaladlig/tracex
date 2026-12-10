@@ -37,7 +37,7 @@ export const PriceAlertToast: React.FC = () => {
         return (
           <div
             key={alert.id}
-            className="forced-border-fallback pointer-events-auto flex items-center justify-between gap-2.5 p-3 bg-white border border-slate-200 rounded-xl shadow-lg ring-1 ring-slate-900/5 animate-feedback"
+            className="forced-border-fallback pointer-events-auto flex items-center justify-between gap-2.5 p-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-lg ring-1 ring-slate-900/5 dark:ring-white/10 animate-feedback"
           >
             <button
               type="button"
@@ -51,8 +51,8 @@ export const PriceAlertToast: React.FC = () => {
               <span
                 className={`w-9 h-9 rounded-lg border flex items-center justify-center shrink-0 ${
                   isAbove
-                    ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
-                    : 'bg-rose-50 border-rose-200 text-rose-700'
+                    ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300'
+                    : 'bg-rose-50 dark:bg-rose-500/15 border-rose-200 dark:border-rose-500/30 text-rose-700 dark:text-rose-300'
                 }`}
               >
                 {isAbove ? (
@@ -62,11 +62,11 @@ export const PriceAlertToast: React.FC = () => {
                 )}
               </span>
               <div className="min-w-0">
-                <div className="flex items-center gap-1.5 text-[11px] font-semibold text-blue-600">
+                <div className="flex items-center gap-1.5 text-[11px] font-semibold text-blue-600 dark:text-blue-400">
                   <BellRing className="w-3 h-3 shrink-0" />
                   <span>Fiyat Alarmı Tetiklendi</span>
                 </div>
-                <p className="text-sm font-semibold text-slate-900 truncate tabular-nums">
+                <p className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate tabular-nums">
                   {base} {isAbove ? '≥' : '≤'} {formatCurrency(alert.targetPrice, 'USD', 1)}
                 </p>
               </div>
@@ -76,7 +76,7 @@ export const PriceAlertToast: React.FC = () => {
               type="button"
               onClick={() => dismissTriggeredAlert(alert.id)}
               aria-label="Alarm bildirimini kapat"
-              className="min-h-10 min-w-10 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
+              className="min-h-10 min-w-10 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer shrink-0"
             >
               <X className="w-4 h-4 stroke-[1.75]" />
             </button>

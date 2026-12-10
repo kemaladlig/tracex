@@ -32,18 +32,24 @@ src/
 │   │   ├── AnalyticsView.tsx       # Loading, refresh and section controller
 │   │   ├── AnalyticsSkeleton.tsx   # Responsive loading state
 │   │   ├── AnalyticsPrimitives.tsx # Shared cards, source and stale indicators
-│   │   ├── MarketGateCard.tsx     # Compact four-signal market regime summary
+│   │   ├── MarketGateCard.tsx     # Compact four-signal market regime summary + active signals
 │   │   ├── MarketConditionsPanel.tsx # Breadth, volatility and liquidity detail
 │   │   ├── CyclePanel.tsx          # Sentiment, MVRV and dominance
-│   │   ├── DerivativesPanel.tsx   # Positioning, funding, taker and OI
-│   │   └── TechnicalPanel.tsx      # BTC price, RSI and moving averages
+│   │   ├── DerivativesPanel.tsx   # Positioning, funding + APR, taker and OI
+│   │   ├── FuturesMatrixCard.tsx   # Multi-asset futures basis & annualized funding table
+│   │   ├── SectorRotationCard.tsx  # Category volume-weighted performance matrix
+│   │   ├── TechnicalScreenerCard.tsx # Multi-asset daily technical signal matrix
+│   │   └── TechnicalPanel.tsx      # BTC price, RSI, MAs, MACD, returns & S/R bands
 │   ├── chart/            # TradingView Lightweight Charts & Technical Overlays
-│   │   ├── DetailChartModal.tsx (Code-split with React.lazy)
+│   │   ├── DetailChartModal.tsx (Code-split with React.lazy, adaptive light/dark canvas)
 │   │   └── volumeCandleSeries.ts
 │   ├── common/           # Navigation, Header, Shell, Shared Modal, Banners
 │   │   ├── BottomNav.tsx   (mobile <1024px)
+│   │   ├── BrandLogo.tsx   # TraceX institutional SVG monogram mark
 │   │   ├── Sidebar.tsx     (desktop ≥1024px)
 │   │   ├── Modal.tsx       (ONLY overlay pattern — portal, Esc/backdrop close, scroll lock)
+│   │   ├── CommandPaletteModal.tsx # Global Ctrl+K/⌘K command, navigation & coin launcher
+│   │   ├── TradeCalculatorModal.tsx # Position Risk (R:R) & DCA simulator
 │   │   ├── TerminalPrimitives.tsx # Shared terminal cards, headers, tabs, metrics & banners
 │   │   ├── terminalTokens.ts
 │   │   ├── Header.tsx
@@ -57,25 +63,29 @@ src/
 │   │   ├── MarketItem.tsx
 │   │   ├── MarketList.tsx
 │   │   └── MarketTrendsBanner.tsx
-│   └── portfolio/        # Ledger, PnL, DCA Merging, Sell Modals, Allocation Bar
+│   └── portfolio/        # Ledger, PnL, DCA Merging, Risk & Rebalance, Sell Modals
 │       ├── AddAssetModal.tsx
 │       ├── CashReserveBadge.tsx
 │       ├── PortfolioGroupSwitcher.tsx
 │       ├── PortfolioItem.tsx
 │       ├── PortfolioList.tsx
+│       ├── PortfolioRiskPanel.tsx
 │       ├── PortfolioSummary.tsx
 │       ├── SellAssetModal.tsx
-│       └── SmartImportModal.tsx
+│       ├── SmartImportModal.tsx
+│       └── TransactionHistoryPanel.tsx
 ├── hooks/
 │   ├── useBinanceWebSocket.ts # Batched stream + visibility pause
+│   ├── useColorScheme.ts      # Reactive two-state light/dark preference + system sync
 │   ├── useNetworkStatus.ts    # Online/offline connection monitor
 │   ├── useWalletDisplay.ts    # TRY balance values and USD price formatting
 │   ├── useSwipeNavigation.ts  # Touch-only tab swipe (mobile)
 │   └── useTabHotkeys.ts       # Desktop keys 1-4 switch tabs
 ├── services/
+│   ├── analyticsEnhancementsApi.ts # Sector rotation, futures basis matrix & tech screener
 │   ├── binanceApi.ts          # Spot REST endpoints (Klines, Search)
 │   ├── marketConditionsApi.ts # Breadth, ATR helpers and stablecoin liquidity
-│   ├── onChainApi.ts          # Multi-period FNG, MVRV, Dominance, Taker Vol, RSI
+│   ├── onChainApi.ts          # Multi-period FNG, MVRV, Dominance, Taker Vol, RSI/MACD
 │   └── storageCache.ts        # Namespaced localStorage cache with timestamp
 ├── store/
 │   └── useCryptoStore.ts      # Central portfolio/market Zustand store
@@ -84,8 +94,10 @@ src/
 └── utils/
     ├── formatters.ts          # Currency, percentage, timestamp helpers
     ├── haptics.ts             # Web Vibration API tactile touch helper
+    ├── portfolioAnalytics.ts  # HHI risk metrics, stress scenarios, rebalance & CSV ledger
     ├── portfolioValuation.ts  # Quote-aware USD valuation and PnL
-    └── technicalIndicators.ts # Shared EMA/SMA/RSI/ATR/MACD primitives
+    ├── technicalIndicators.ts # Shared EMA/SMA/RSI/ATR/MACD primitives
+    └── tradeCalculator.ts     # Position sizing (R:R) & DCA scenario math
 ```
 
 ---
@@ -94,13 +106,13 @@ src/
 
 All UI elements must strictly adhere to the corporate fintech TraceX Institutional design system:
 
-1. **Color Tokens:**
-   - Background Canvas: `#f8fafc` (`bg-slate-50`)
-   - Primary Surfaces (Cards / Modals / Sidebar / Header): `#ffffff` (`bg-white`)
-   - Secondary Inset Surfaces: `#f1f5f9` (`bg-slate-100`) / `#f8fafc` (`bg-slate-50`)
+1. **Color Tokens (Light & Institutional Dark Mode via `<meta name="color-scheme">` + `@custom-variant dark`):**
+   - Background Canvas: `#f8fafc` (`bg-slate-50`) / Dark: `#020617` (`dark:bg-slate-950`)
+   - Primary Surfaces (Cards / Modals / Sidebar / Header): `#ffffff` (`bg-white`) / Dark: `#0f172a` (`dark:bg-slate-900`)
+   - Secondary Inset Surfaces: `#f1f5f9` (`bg-slate-100`) / Dark: `#1e293b` (`dark:bg-slate-800`)
    - Executive Dark Accent Surfaces: `#0f172a` (`bg-slate-900`)
-   - Brand Accent Primary: `#2563eb` (`bg-blue-600`, focus ring `#2563eb`, active nav `bg-blue-50 text-blue-700`)
-   - Profit / Loss: `#10b981` / `bg-emerald-50 text-emerald-700` and `#ef4444` / `bg-rose-50 text-rose-700`
+   - Brand Accent Primary: `#2563eb` (`bg-blue-600`, focus ring `#2563eb`, active nav `bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300`)
+   - Profit / Loss: `#10b981` / `bg-emerald-50 text-emerald-700` and `#ef4444` / `bg-rose-50 text-rose-700` (with corresponding `dark:*` badges)
 2. **Borders & Shadows:**
    - Hairline 1px borders: `border-slate-200` (`#e2e8f0`) on cards/dividers and `border-slate-300` (`#cbd5e1`) on inputs/controls
    - Soft diffused elevation: `shadow-2xs`, `shadow-xs`, `shadow-sm`, `shadow-lg`, `shadow-2xl` (no hard offset shadows)

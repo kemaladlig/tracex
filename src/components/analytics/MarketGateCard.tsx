@@ -122,6 +122,19 @@ export const MarketGateCard: FC<MarketGateCardProps> = ({
             {marketGate.summary}
           </p>
 
+          {macroPhase.signals.length > 0 && (
+            <div className="mt-3 flex flex-wrap items-center gap-1.5" aria-label="Tetiklenen makro sinyaller">
+              {macroPhase.signals.slice(0, 6).map((sig) => (
+                <span
+                  key={sig}
+                  className="inline-flex items-center rounded-md border border-slate-700/80 bg-slate-800/70 px-2 py-0.5 text-[11px] font-medium text-slate-200 tabular-nums"
+                >
+                  {sig}
+                </span>
+              ))}
+            </div>
+          )}
+
           <div className="mt-4 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
             <GateCheck
               icon={<TrendingUp className="h-3.5 w-3.5" />}

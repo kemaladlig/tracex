@@ -8,6 +8,9 @@ import {
 import { getStorageCacheWithTs, setStorageCache } from './storageCache';
 import {
   exponentialMovingAverage,
+  maximumDrawdown,
+  movingAverageConvergenceDivergence,
+  periodReturn,
   relativeStrengthIndex,
 } from '../utils/technicalIndicators';
 
@@ -779,6 +782,10 @@ export const fetchComprehensiveAnalytics = async (forceFresh: boolean = false): 
   let rsi14 = 44.8;
   let atr14 = btcCurrentPrice * 0.025;
   let atrPercent = 2.5;
+  let macdSummary: MarketAnalyticsData['technicalIndicator']['macd'] = undefined;
+  let returnsSummary: MarketAnalyticsData['technicalIndicator']['returns'] = undefined;
+  let maxDrawdown90d: number | null = null;
+  let levelsSummary: MarketAnalyticsData['technicalIndicator']['levels'] = undefined;
   let klinesFresh = false;
   let klinesTs = 0;
 
@@ -788,6 +795,8 @@ export const fetchComprehensiveAnalytics = async (forceFresh: boolean = false): 
       const klineData = await klineRes.json();
       if (Array.isArray(klineData) && klineData.length >= 15) {
         const closes: number[] = klineData.map((k: (string | number)[]) => parseFloat(k[4] as string));
+        const highs: number[] = klineData.map((k: (string | number)[]) => parseFloat(k[2] as string));
+        const lows: number[] = klineData.map((k: (string | number)[]) => parseFloat(k[3] as string));
         btcCurrentPrice = closes[closes.length - 1];
         rsi14 = relativeStrengthIndex(closes, 14) ?? 50;
         const calculatedAtr = calculateAtr(klineData, 14);
@@ -795,6 +804,37 @@ export const fetchComprehensiveAnalytics = async (forceFresh: boolean = false): 
           atr14 = calculatedAtr;
           atrPercent = Number(((calculatedAtr / btcCurrentPrice) * 100).toFixed(2));
         }
+
+        const macdResult = movingAverageConvergenceDivergence(closes);
+        if (
+          macdResult.macd !== null &&
+          macdResult.signal !== null &&
+          macdResult.histogram !== null
+        ) {
+          macdSummary = {
+            macd: Math.round(macdResult.macd),
+            signal: Math.round(macdResult.signal),
+            histogram: Math.round(macdResult.histogram),
+          };
+        }
+
+        returnsSummary = {
+          d7: periodReturn(closes, 7),
+          d30: periodReturn(closes, 30),
+          d90: periodReturn(closes, 90),
+        };
+        maxDrawdown90d = maximumDrawdown(closes.slice(-90));
+
+        const highs20 = highs.slice(-20);
+        const lows20 = lows.slice(-20);
+        const highs60 = highs.slice(-60);
+        const lows60 = lows.slice(-60);
+        levelsSummary = {
+          support20d: Math.round(Math.min(...lows20)),
+          resistance20d: Math.round(Math.max(...highs20)),
+          support60d: Math.round(Math.min(...lows60)),
+          resistance60d: Math.round(Math.max(...highs60)),
+        };
 
         const last20 = closes.slice(-20);
         sma20Price = Math.round(last20.reduce((a, b) => a + b, 0) / last20.length);
@@ -953,6 +993,10 @@ export const fetchComprehensiveAnalytics = async (forceFresh: boolean = false): 
       crossSignal,
       currentPrice: btcCurrentPrice,
       trendLabel,
+      macd: macdSummary,
+      returns: returnsSummary,
+      maxDrawdown90d,
+      levels: levelsSummary,
       freshness: { isStale: !klinesFresh, updatedAt: klinesTs, source: 'Binance Spot (günlük kapanış)' },
     },
     marketBreadth,

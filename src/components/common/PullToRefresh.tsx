@@ -78,16 +78,16 @@ export const PullToRefresh: React.FC<PullToRefreshProps> = ({ onRefresh, childre
         }}
         className="overflow-hidden flex items-center justify-center transition-[height] duration-75 ease-out"
       >
-        <div className="flex items-center gap-2 px-3.5 py-1.5 bg-white border border-slate-200 rounded-full shadow-sm text-xs font-medium text-slate-700">
+        <div className="flex items-center gap-2 px-3.5 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full shadow-sm text-xs font-medium text-slate-700 dark:text-slate-200">
           {isRefreshing ? (
             <>
-              <RefreshCw className="w-3.5 h-3.5 text-blue-600 animate-spin" />
+              <RefreshCw className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 animate-spin" />
               <span>Güncelleniyor...</span>
             </>
           ) : pullDistance >= PULL_THRESHOLD ? (
             <>
               <RefreshCw
-                className="w-3.5 h-3.5 text-emerald-600 transition-transform"
+                className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 transition-transform"
                 style={{ transform: `rotate(${rotation}deg)` }}
               />
               <span>Bırakın ve yenilensin</span>
@@ -95,7 +95,7 @@ export const PullToRefresh: React.FC<PullToRefreshProps> = ({ onRefresh, childre
           ) : (
             <>
               <ArrowDown
-                className="w-3.5 h-3.5 text-slate-500 transition-transform"
+                className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 transition-transform"
                 style={{ transform: `rotate(${rotation / 2}deg)` }}
               />
               <span>Yenilemek için çekin</span>

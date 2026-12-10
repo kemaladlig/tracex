@@ -52,15 +52,15 @@ export const MarketTrendsBanner: React.FC<MarketTrendsBannerProps> = ({ refreshN
   };
 
   return (
-    <div className="forced-border-fallback p-3.5 bg-white border border-slate-200 rounded-xl shadow-xs mt-1">
+    <div className="forced-border-fallback p-3.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xs mt-1">
       {/* Header Tabs */}
-      <div className="flex items-center justify-between pb-2.5 border-b border-slate-100 mb-3">
-        <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-800">
-          <Flame className="w-4 h-4 text-blue-600 stroke-[1.75]" />
+      <div className="flex items-center justify-between pb-2.5 border-b border-slate-100 dark:border-slate-800 mb-3">
+        <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-800 dark:text-slate-200">
+          <Flame className="w-4 h-4 text-blue-600 dark:text-blue-400 stroke-[1.75]" />
           <span>24S Piyasa Bülteni</span>
         </div>
 
-        <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-lg" role="tablist" aria-label="Trend yönü">
+        <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-lg" role="tablist" aria-label="Trend yönü">
           <button
             type="button"
             role="tab"
@@ -68,8 +68,8 @@ export const MarketTrendsBanner: React.FC<MarketTrendsBannerProps> = ({ refreshN
             onClick={() => setActiveTrend('gainers')}
             className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
               activeTrend === 'gainers'
-                ? 'bg-white text-emerald-700 shadow-2xs'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-400 shadow-2xs'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
             }`}
           >
             Yükselenler
@@ -81,8 +81,8 @@ export const MarketTrendsBanner: React.FC<MarketTrendsBannerProps> = ({ refreshN
             onClick={() => setActiveTrend('losers')}
             className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
               activeTrend === 'losers'
-                ? 'bg-white text-rose-700 shadow-2xs'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-white dark:bg-slate-900 text-rose-700 dark:text-rose-400 shadow-2xs'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
             }`}
           >
             Düşenler
@@ -92,7 +92,7 @@ export const MarketTrendsBanner: React.FC<MarketTrendsBannerProps> = ({ refreshN
 
       {/* Horizontal Scroll Cards */}
       {isLoading ? (
-        <div className="py-4 text-center text-xs text-slate-500 animate-pulse">
+        <div className="py-4 text-center text-xs text-slate-500 dark:text-slate-400 animate-pulse">
           Borsa verileri taranıyor...
         </div>
       ) : (
@@ -104,22 +104,22 @@ export const MarketTrendsBanner: React.FC<MarketTrendsBannerProps> = ({ refreshN
                 key={coin.symbol}
                 type="button"
                 onClick={() => handleCardClick(coin)}
-                className="shrink-0 w-36 md:w-auto p-2.5 bg-slate-50/80 hover:bg-slate-100/80 border border-slate-200/70 rounded-lg text-left cursor-pointer transition-colors"
+                className="shrink-0 w-36 md:w-auto p-2.5 bg-slate-50/80 dark:bg-slate-800/70 hover:bg-slate-100/80 dark:hover:bg-slate-800 border border-slate-200/70 dark:border-slate-700/80 rounded-lg text-left cursor-pointer transition-colors"
               >
                 <div className="flex items-center justify-between gap-1 mb-1">
-                  <span className="font-semibold text-xs text-slate-900 truncate">
+                  <span className="font-semibold text-xs text-slate-900 dark:text-slate-100 truncate">
                     {coin.baseAsset}
                   </span>
                   <span
                     className={`inline-flex items-center shrink-0 text-[11px] font-semibold tabular-nums ${
-                      isPositive ? 'text-emerald-700' : 'text-rose-700'
+                      isPositive ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'
                     }`}
                   >
                     {isPositive ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
                     {formatPercentage(coin.changePercent24h)}
                   </span>
                 </div>
-                <div className="font-medium text-xs text-slate-600 tabular-nums truncate">
+                <div className="font-medium text-xs text-slate-600 dark:text-slate-400 tabular-nums truncate">
                   {formatCurrency(coin.price, 'USD', 1)}
                 </div>
               </button>

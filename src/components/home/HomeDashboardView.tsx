@@ -18,6 +18,7 @@ import {
 import { useCryptoStore } from '../../store/useCryptoStore';
 import { usePortfolioValuation } from '../../hooks/usePortfolioPrices';
 import { useWalletDisplay } from '../../hooks/useWalletDisplay';
+import { useColorScheme } from '../../hooks/useColorScheme';
 import {
   classifyFundingQuick,
   fetchFearGreed,
@@ -157,6 +158,7 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({ refreshNon
   const toggleHideBalances = useCryptoStore((state) => state.toggleHideBalances);
   const setActiveTab = useCryptoStore((state) => state.setActiveTab);
   const setSelectedCoinForChart = useCryptoStore((state) => state.setSelectedCoinForChart);
+  const { isDark } = useColorScheme();
 
   const heroSymbols = useMemo(() => {
     const extra = watchlist
@@ -523,13 +525,13 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({ refreshNon
             setSelectedCoinForChart(activeHeroSymbol);
           })
         }
-        className="forced-border-fallback lg:col-span-2 border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs hover:border-slate-300 transition-colors cursor-pointer relative bg-white animate-sheetUp flex flex-col justify-between"
+        className="forced-border-fallback lg:col-span-2 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xs hover:border-slate-300 dark:hover:border-slate-700 transition-colors cursor-pointer relative bg-white dark:bg-slate-900 animate-sheetUp flex flex-col justify-between"
       >
         <div>
           {/* Header Row: Symbol Switcher on Left, Chart Navigation on Right */}
           <div className="flex items-center justify-between gap-2 mb-3">
             <div className="flex items-center gap-2 flex-wrap min-w-0">
-              <div className="w-7 h-7 rounded-lg bg-slate-900 text-white flex items-center justify-center font-semibold text-xs shrink-0">
+              <div className="w-7 h-7 rounded-lg bg-slate-900 dark:bg-blue-600 text-white flex items-center justify-center font-semibold text-xs shrink-0">
                 {heroBase === 'BTC' ? '₿' : heroBase.substring(0, 2)}
               </div>
               <div className="flex items-center gap-1 flex-wrap">
@@ -547,8 +549,8 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({ refreshNon
                       }}
                       className={`px-2.5 py-1 text-xs font-medium rounded-lg transition-colors cursor-pointer ${
                         isActiveHero
-                          ? 'bg-slate-900 text-white font-semibold'
-                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70 hover:text-slate-900'
+                          ? 'bg-slate-900 dark:bg-blue-600 text-white font-semibold'
+                          : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-slate-100'
                       }`}
                     >
                       {symBase}
@@ -558,7 +560,7 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({ refreshNon
               </div>
             </div>
 
-            <span className="text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-100 px-2.5 py-1 rounded-lg flex items-center gap-1 shrink-0">
+            <span className="text-xs font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/60 border border-blue-100 dark:border-blue-800/70 px-2.5 py-1 rounded-lg flex items-center gap-1 shrink-0">
               <LineChart className="w-3.5 h-3.5 stroke-[1.75]" />
               <span>Grafik</span>
               <ChevronRight className="w-3.5 h-3.5 stroke-[1.75]" />
@@ -573,14 +575,14 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({ refreshNon
                 {heroIsStale && (
                   <span aria-hidden="true" className="w-1 self-stretch rounded-full bg-amber-400 animate-pulse" />
                 )}
-                <span className="text-3xl sm:text-4xl font-semibold text-slate-900 tracking-tight tabular-nums">
+                <span className="text-3xl sm:text-4xl font-semibold text-slate-900 dark:text-slate-100 tracking-tight tabular-nums">
                   {heroPriceUSD > 0 ? formatUsd(heroPriceUSD, heroPriceUSD >= 1000 ? 0 : undefined) : '...'}
                 </span>
                 <span
                   className={`inline-flex items-center gap-0.5 font-semibold px-2 py-0.5 rounded-md border text-xs tabular-nums ${
                     heroIsPositive
-                      ? 'bg-emerald-50 border-emerald-200/80 text-emerald-700'
-                      : 'bg-rose-50 border-rose-200/80 text-rose-700'
+                      ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200/80 dark:border-emerald-800/70 text-emerald-700 dark:text-emerald-400'
+                      : 'bg-rose-50 dark:bg-rose-950/50 border-rose-200/80 dark:border-rose-800/70 text-rose-700 dark:text-rose-400'
                   }`}
                 >
                   {heroIsPositive ? (
@@ -593,22 +595,22 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({ refreshNon
               </div>
 
               {/* Row 2: Approximate secondary quote directly underneath */}
-              <div className="text-xs sm:text-sm font-medium text-slate-500 mt-1 tabular-nums">
+              <div className="text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400 mt-1 tabular-nums">
                 {heroPriceUSD > 0 ? `≈ ${formatCurrency(heroPriceUSD, 'TRY', tryRate, heroPriceUSD >= 100 ? 0 : 2)}` : 'Fiyat bekleniyor'}
               </div>
             </div>
 
             {/* Right: 24h High & Low */}
-            <div className="text-xs font-medium text-slate-500 text-right leading-relaxed mt-1 tabular-nums">
-              <div>Yüksek: <span className="text-slate-700 font-semibold">{formatUsd(maxPrice || heroTicker?.high24h || heroPriceUSD, heroPriceUSD >= 1000 ? 0 : undefined)}</span></div>
-              <div>Düşük: <span className="text-slate-700 font-semibold">{formatUsd(minPrice || heroTicker?.low24h || heroPriceUSD, heroPriceUSD >= 1000 ? 0 : undefined)}</span></div>
+            <div className="text-xs font-medium text-slate-500 dark:text-slate-400 text-right leading-relaxed mt-1 tabular-nums">
+              <div>Yüksek: <span className="text-slate-700 dark:text-slate-200 font-semibold">{formatUsd(maxPrice || heroTicker?.high24h || heroPriceUSD, heroPriceUSD >= 1000 ? 0 : undefined)}</span></div>
+              <div>Düşük: <span className="text-slate-700 dark:text-slate-200 font-semibold">{formatUsd(minPrice || heroTicker?.low24h || heroPriceUSD, heroPriceUSD >= 1000 ? 0 : undefined)}</span></div>
             </div>
           </div>
 
           {/* Japanese Candlestick Chart (Clean corporate slate backdrop) */}
-          <div className="w-full h-51.25 lg:h-75 relative pointer-events-none my-3 bg-slate-50/70 rounded-xl border border-slate-200/80 p-1 overflow-hidden">
+          <div className="w-full h-51.25 lg:h-75 relative pointer-events-none my-3 bg-slate-50/70 dark:bg-slate-950/70 rounded-xl border border-slate-200/80 dark:border-slate-800 p-1 overflow-hidden">
             {candleElements.length === 0 ? (
-              <div className="w-full h-full flex items-center justify-center text-xs font-medium text-slate-500">
+              <div className="w-full h-full flex items-center justify-center text-xs font-medium text-slate-500 dark:text-slate-400">
                 {heroBase} mum verileri yükleniyor...
               </div>
             ) : (
@@ -618,25 +620,25 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({ refreshNon
                 preserveAspectRatio="none"
               >
                 {/* Subtle Horizontal Price Guidelines */}
-                <line x1="8" y1="14" x2="294" y2="14" stroke="#cbd5e1" strokeWidth="0.75" strokeDasharray="3 3" strokeOpacity="0.65" />
-                <line x1="8" y1="54" x2="294" y2="54" stroke="#cbd5e1" strokeWidth="0.75" strokeDasharray="3 3" strokeOpacity="0.45" />
-                <line x1="8" y1="95" x2="294" y2="95" stroke="#cbd5e1" strokeWidth="0.75" strokeDasharray="3 3" strokeOpacity="0.65" />
-                <line x1="8" y1="135" x2="294" y2="135" stroke="#cbd5e1" strokeWidth="0.75" strokeDasharray="3 3" strokeOpacity="0.45" />
-                <line x1="8" y1="174" x2="294" y2="174" stroke="#cbd5e1" strokeWidth="0.75" strokeDasharray="3 3" strokeOpacity="0.65" />
+                <line x1="8" y1="14" x2="294" y2="14" stroke={isDark ? '#334155' : '#cbd5e1'} strokeWidth="0.75" strokeDasharray="3 3" strokeOpacity="0.65" />
+                <line x1="8" y1="54" x2="294" y2="54" stroke={isDark ? '#334155' : '#cbd5e1'} strokeWidth="0.75" strokeDasharray="3 3" strokeOpacity="0.45" />
+                <line x1="8" y1="95" x2="294" y2="95" stroke={isDark ? '#334155' : '#cbd5e1'} strokeWidth="0.75" strokeDasharray="3 3" strokeOpacity="0.65" />
+                <line x1="8" y1="135" x2="294" y2="135" stroke={isDark ? '#334155' : '#cbd5e1'} strokeWidth="0.75" strokeDasharray="3 3" strokeOpacity="0.45" />
+                <line x1="8" y1="174" x2="294" y2="174" stroke={isDark ? '#334155' : '#cbd5e1'} strokeWidth="0.75" strokeDasharray="3 3" strokeOpacity="0.65" />
 
                 {/* Price Scale Text on Dedicated Right Rail (hide ticks near live badge to prevent overlap) */}
                 {currentPriceY >= 26 && (
-                  <text x="300" y="17" fill="#64748b" fontSize="8" fontWeight="600" fontFamily="Inter, system-ui, sans-serif">
+                  <text x="300" y="17" fill={isDark ? '#94a3b8' : '#64748b'} fontSize="8" fontWeight="600" fontFamily="Inter, system-ui, sans-serif">
                     {formatAxisPrice(maxPrice)}
                   </text>
                 )}
                 {Math.abs(currentPriceY - 95) >= 16 && (
-                  <text x="300" y="98" fill="#64748b" fontSize="7.5" fontWeight="500" fontFamily="Inter, system-ui, sans-serif">
+                  <text x="300" y="98" fill={isDark ? '#94a3b8' : '#64748b'} fontSize="7.5" fontWeight="500" fontFamily="Inter, system-ui, sans-serif">
                     {formatAxisPrice((maxPrice + minPrice) / 2)}
                   </text>
                 )}
                 {currentPriceY <= 158 && (
-                  <text x="300" y="177" fill="#64748b" fontSize="8" fontWeight="600" fontFamily="Inter, system-ui, sans-serif">
+                  <text x="300" y="177" fill={isDark ? '#94a3b8' : '#64748b'} fontSize="8" fontWeight="600" fontFamily="Inter, system-ui, sans-serif">
                     {formatAxisPrice(minPrice)}
                   </text>
                 )}
@@ -647,10 +649,10 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({ refreshNon
                   y1={currentPriceY}
                   x2="294"
                   y2={currentPriceY}
-                  stroke="#2563eb"
+                  stroke={isDark ? '#60a5fa' : '#2563eb'}
                   strokeWidth="1"
                   strokeDasharray="2 2"
-                  strokeOpacity="0.45"
+                  strokeOpacity="0.55"
                 />
 
                 {/* Live Price Pill on Right Axis Rail */}
@@ -660,7 +662,7 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({ refreshNon
                   width="54"
                   height="14"
                   rx="3"
-                  fill="#0f172a"
+                  fill={isDark ? '#2563eb' : '#0f172a'}
                 />
                 <text
                   x="328"
@@ -702,8 +704,8 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({ refreshNon
         </div>
 
         {/* Footer: Timeframe & Style Toggle Groups */}
-        <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-slate-100">
-          <div className="flex items-center bg-slate-100 p-1 rounded-lg shrink-0">
+        <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-slate-100 dark:border-slate-800">
+          <div className="flex items-center bg-slate-100 dark:bg-slate-800 p-1 rounded-lg shrink-0">
             {HOME_INTERVALS.map((tf) => (
               <button
                 key={tf.value}
@@ -723,8 +725,8 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({ refreshNon
                 }}
                 className={`px-2.5 py-1 text-[11px] rounded-md transition-all cursor-pointer ${
                   homeInterval === tf.value
-                    ? 'bg-white text-slate-900 font-semibold shadow-2xs'
-                    : 'font-medium text-slate-500 hover:text-slate-900'
+                    ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 font-semibold shadow-2xs'
+                    : 'font-medium text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                 }`}
               >
                 {tf.label}
@@ -732,7 +734,7 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({ refreshNon
             ))}
           </div>
 
-          <div className="flex items-center bg-slate-100 p-1 rounded-lg shrink-0">
+          <div className="flex items-center bg-slate-100 dark:bg-slate-800 p-1 rounded-lg shrink-0">
             <button
               type="button"
               onClick={(e) => {
@@ -743,8 +745,8 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({ refreshNon
               }}
               className={`px-2.5 py-1 text-[11px] rounded-md transition-all cursor-pointer ${
                 chartMode === 'candle'
-                  ? 'bg-white text-slate-900 font-semibold shadow-2xs'
-                  : 'font-medium text-slate-500 hover:text-slate-900'
+                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 font-semibold shadow-2xs'
+                  : 'font-medium text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
               }`}
             >
               Mum
@@ -760,8 +762,8 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({ refreshNon
               }}
               className={`px-2.5 py-1 text-[11px] rounded-md transition-all cursor-pointer ${
                 chartMode === 'heikin'
-                  ? 'bg-white text-slate-900 font-semibold shadow-2xs'
-                  : 'font-medium text-slate-500 hover:text-slate-900'
+                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 font-semibold shadow-2xs'
+                  : 'font-medium text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
               }`}
             >
               Trend
@@ -777,8 +779,8 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({ refreshNon
               }}
               className={`px-2.5 py-1 text-[11px] rounded-md transition-all cursor-pointer ${
                 chartMode === 'volume'
-                  ? 'bg-white text-slate-900 font-semibold shadow-2xs'
-                  : 'font-medium text-slate-500 hover:text-slate-900'
+                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 font-semibold shadow-2xs'
+                  : 'font-medium text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
               }`}
             >
               Hacim
@@ -804,12 +806,12 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({ refreshNon
             setActiveTab('analytics');
           })
         }
-        className="grid grid-cols-3 gap-2 text-slate-900 cursor-pointer animate-sheetUp [animation-delay:60ms] lg:grid-cols-1 lg:gap-2.5 lg:self-start"
+        className="grid grid-cols-3 gap-2 text-slate-900 dark:text-slate-100 cursor-pointer animate-sheetUp [animation-delay:60ms] lg:grid-cols-1 lg:gap-2.5 lg:self-start"
         title="Tüm Analizleri Aç"
       >
-        <div className="forced-border-fallback bg-white border border-slate-200 rounded-xl p-3 sm:p-3.5 shadow-xs hover:border-slate-300 transition-colors min-w-0">
+        <div className="forced-border-fallback bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3 sm:p-3.5 shadow-xs hover:border-slate-300 dark:hover:border-slate-700 transition-colors min-w-0">
           <div className="flex items-center justify-between gap-1 mb-1">
-            <span className="text-[11px] font-medium text-slate-500 truncate">
+            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate">
               <span className="sm:hidden">Duygu</span>
               <span className="hidden sm:inline">Piyasa Duygusu</span>
             </span>
@@ -819,41 +821,41 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({ refreshNon
               }`}
             />
           </div>
-          <div className="text-xs sm:text-sm font-semibold text-slate-900 truncate tabular-nums">
+          <div className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 truncate tabular-nums">
             {resolvedFng.value} · {resolvedFng.classification}
           </div>
         </div>
 
-        <div className="forced-border-fallback bg-white border border-slate-200 rounded-xl p-3 sm:p-3.5 shadow-xs hover:border-slate-300 transition-colors min-w-0">
+        <div className="forced-border-fallback bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3 sm:p-3.5 shadow-xs hover:border-slate-300 dark:hover:border-slate-700 transition-colors min-w-0">
           <div className="flex items-center justify-between gap-1 mb-1">
-            <span className="text-[11px] font-medium text-slate-500 truncate">
+            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate">
               <span className="sm:hidden">Dominans</span>
               <span className="hidden sm:inline">BTC Dominansı</span>
             </span>
-            <PieChart className="w-3.5 h-3.5 text-slate-400 stroke-[1.75] shrink-0" />
+            <PieChart className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 stroke-[1.75] shrink-0" />
           </div>
-          <div className="text-xs sm:text-sm font-semibold text-slate-900 tabular-nums">
+          <div className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 tabular-nums">
             {resolvedBtcDomi !== null ? `%${resolvedBtcDomi.toFixed(1)}` : '—'}
           </div>
         </div>
 
-        <div className="forced-border-fallback bg-white border border-slate-200 rounded-xl p-3 sm:p-3.5 shadow-xs hover:border-slate-300 transition-colors min-w-0">
+        <div className="forced-border-fallback bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3 sm:p-3.5 shadow-xs hover:border-slate-300 dark:hover:border-slate-700 transition-colors min-w-0">
           <div className="flex items-center justify-between gap-1 mb-1">
-            <span className="text-[11px] font-medium text-slate-500 truncate">
+            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate">
               <span className="sm:hidden">Fonlama</span>
               <span className="hidden sm:inline">Fonlama Oranı</span>
             </span>
-            <Activity className="w-3.5 h-3.5 text-slate-400 stroke-[1.75] shrink-0" />
+            <Activity className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 stroke-[1.75] shrink-0" />
           </div>
           <div
             className={`text-xs sm:text-sm font-semibold tabular-nums ${
               !resolvedFunding
-                ? 'text-slate-500'
+                ? 'text-slate-500 dark:text-slate-400'
                 : resolvedFunding.status === 'bullish'
-                ? 'text-emerald-700'
+                ? 'text-emerald-700 dark:text-emerald-400'
                 : resolvedFunding.status === 'overheated' || resolvedFunding.status === 'bearish'
-                ? 'text-rose-700'
-                : 'text-slate-700'
+                ? 'text-rose-700 dark:text-rose-400'
+                : 'text-slate-700 dark:text-slate-200'
             }`}
           >
             {resolvedFunding ? (
@@ -881,28 +883,28 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({ refreshNon
             triggerHaptic('medium');
             setIsWalletExpanded((prev) => !prev);
           }}
-          className="forced-border-fallback w-full min-h-13 bg-white border border-slate-200 rounded-2xl px-4 py-3 shadow-xs hover:border-slate-300 cursor-pointer flex items-center justify-between transition-colors"
+          className="forced-border-fallback w-full min-h-13 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl px-4 py-3 shadow-xs hover:border-slate-300 dark:hover:border-slate-700 cursor-pointer flex items-center justify-between transition-colors"
         >
           <div className="flex items-center gap-3">
-            <div className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${isWalletExpanded ? 'bg-blue-600 text-white' : 'bg-slate-900 text-white'}`}>
+            <div className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${isWalletExpanded ? 'bg-blue-600 text-white' : 'bg-slate-900 dark:bg-slate-800 text-white'}`}>
               <Wallet className="w-4 h-4 stroke-[1.75]" />
             </div>
-            <span className="text-sm font-semibold text-slate-900">
+            <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">
               Cüzdan & Varlıklar
             </span>
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 tabular-nums">
+            <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 tabular-nums">
               {portfolio.length} Varlık
             </span>
-            <span className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${isWalletExpanded ? 'bg-blue-50 text-blue-700' : 'bg-slate-100 text-slate-700'}`}>
+            <span className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${isWalletExpanded ? 'bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'}`}>
               {isWalletExpanded ? 'Gizle' : 'Göster'}
             </span>
             {isWalletExpanded ? (
-              <ChevronUp className="w-4 h-4 text-slate-500 stroke-[1.75]" />
+              <ChevronUp className="w-4 h-4 text-slate-500 dark:text-slate-400 stroke-[1.75]" />
             ) : (
-              <ChevronDown className="w-4 h-4 text-slate-500 stroke-[1.75]" />
+              <ChevronDown className="w-4 h-4 text-slate-500 dark:text-slate-400 stroke-[1.75]" />
             )}
           </div>
         </button>
@@ -925,13 +927,13 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({ refreshNon
                   setActiveTab('portfolio');
                 })
               }
-              className="forced-border-fallback bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs hover:border-slate-300 cursor-pointer relative transition-colors flex flex-col justify-between"
+              className="forced-border-fallback bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xs hover:border-slate-300 dark:hover:border-slate-700 cursor-pointer relative transition-colors flex flex-col justify-between"
             >
               <div>
                 <div className="flex items-center justify-between mb-2">
-                  <div className="flex items-center gap-2 text-slate-700">
-                    <ShieldCheck className="w-4 h-4 text-emerald-600 stroke-[1.75]" />
-                    <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  <div className="flex items-center gap-2 text-slate-700 dark:text-slate-300">
+                    <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 stroke-[1.75]" />
+                    <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                       Net Portföy Değeri
                     </span>
                   </div>
@@ -950,8 +952,8 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({ refreshNon
                       aria-label={hideBalances ? 'Bakiyeleri Göster' : 'Bakiyeleri Gizle'}
                       className={`flex min-h-9 min-w-9 items-center justify-center p-1.5 rounded-lg border transition-colors cursor-pointer ${
                         hideBalances
-                          ? 'bg-blue-50 border-blue-200 text-blue-700'
-                          : 'bg-slate-50 border-slate-200 hover:bg-slate-100 text-slate-600'
+                          ? 'bg-blue-50 dark:bg-blue-950/60 border-blue-200 dark:border-blue-800/70 text-blue-700 dark:text-blue-300'
+                          : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300'
                       }`}
                     >
                       {hideBalances ? (
@@ -966,7 +968,7 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({ refreshNon
                 {/* Primary & Secondary Clean Balances + Unrealized PnL % */}
                 <div className="py-2">
                   <div className="flex flex-wrap items-center gap-2.5">
-                    <span className="text-3xl sm:text-4xl font-semibold text-slate-900 tracking-tight tabular-nums">
+                    <span className="text-3xl sm:text-4xl font-semibold text-slate-900 dark:text-slate-100 tracking-tight tabular-nums">
                       {hideBalances
                         ? '••••••••'
                         : formatBalance(totalUSD, 0)}
@@ -975,8 +977,8 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({ refreshNon
                       <span
                         className={`inline-flex items-center gap-0.5 text-xs font-semibold px-2 py-0.5 rounded-md border tabular-nums ${
                           portfolioValuation.pnlUsd >= 0
-                            ? 'bg-emerald-50 border-emerald-200/80 text-emerald-700'
-                            : 'bg-rose-50 border-rose-200/80 text-rose-700'
+                            ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200/80 dark:border-emerald-800/70 text-emerald-700 dark:text-emerald-400'
+                            : 'bg-rose-50 dark:bg-rose-950/50 border-rose-200/80 dark:border-rose-800/70 text-rose-700 dark:text-rose-400'
                         }`}
                       >
                         {portfolioValuation.pnlUsd >= 0 ? (
@@ -988,7 +990,7 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({ refreshNon
                       </span>
                     )}
                   </div>
-                  <p className="text-sm font-medium text-slate-500 mt-1 tabular-nums">
+                  <p className="text-sm font-medium text-slate-500 dark:text-slate-400 mt-1 tabular-nums">
                     {hideBalances
                       ? '••••••'
                       : `≈ ${formatSecondary(totalUSD, 0)}`}
@@ -996,9 +998,9 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({ refreshNon
                 </div>
               </div>
 
-              <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500 font-medium">
+              <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 font-medium">
                 <span>{portfolio.length} Varlık Kayıtlı</span>
-                <span className="inline-flex items-center gap-1 text-blue-600 font-semibold">
+                <span className="inline-flex items-center gap-1 text-blue-600 dark:text-blue-400 font-semibold">
                   <span>Cüzdan Detayı</span>
                   <ChevronRight className="w-3.5 h-3.5 stroke-[1.75]" />
                 </span>
@@ -1006,11 +1008,11 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({ refreshNon
             </div>
 
             {/* VARLIKLARIM (TOP 5 LİSTE) */}
-            <div className="forced-border-fallback bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
-              <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 bg-slate-50/70">
+            <div className="forced-border-fallback bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xs overflow-hidden">
+              <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50">
                 <div className="flex items-center gap-2">
-                  <TrendingUp className="w-4 h-4 text-slate-600 stroke-[1.75]" />
-                  <span className="text-xs font-semibold uppercase tracking-wider text-slate-700">
+                  <TrendingUp className="w-4 h-4 text-slate-600 dark:text-slate-400 stroke-[1.75]" />
+                  <span className="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
                     Varlıklarım ({sortedHoldings.length})
                   </span>
                 </div>
@@ -1034,7 +1036,7 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({ refreshNon
                       triggerHaptic('light');
                       setActiveTab('portfolio');
                     }}
-                    className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors inline-flex items-center gap-0.5 cursor-pointer"
+                    className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors inline-flex items-center gap-0.5 cursor-pointer"
                   >
                     <span>Tümü</span>
                     <ChevronRight className="w-3.5 h-3.5 stroke-[1.75]" />
@@ -1045,7 +1047,7 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({ refreshNon
               {/* Assets List Content */}
               {sortedHoldings.length === 0 ? (
                 <div className="p-6 text-center">
-                  <p className="text-xs font-medium text-slate-500 mb-3">
+                  <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mb-3">
                     Henüz portföyünüze varlık eklemediniz.
                   </p>
                   <button
@@ -1057,7 +1059,7 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({ refreshNon
                   </button>
                 </div>
               ) : (
-                <div className="divide-y divide-slate-100">
+                <div className="divide-y divide-slate-100 dark:divide-slate-800">
                   {sortedHoldings.slice(0, 5).map((item) => {
                     const { base } = cleanSymbol(item.symbol);
                     const assetAllocationPercent =
@@ -1070,23 +1072,23 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({ refreshNon
                           triggerHaptic('light');
                           setSelectedCoinForChart(item.symbol);
                         }}
-                        className="px-4 py-3 hover:bg-slate-50 cursor-pointer flex items-center justify-between transition-colors group"
+                        className="px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer flex items-center justify-between transition-colors group"
                       >
                         {/* Left: Avatar, Name & Coin USD Unit Price */}
                         <div className="flex items-center gap-3 min-w-0">
-                          <div className="w-9 h-9 rounded-lg bg-slate-100 text-slate-800 border border-slate-200/80 flex items-center justify-center font-semibold text-xs shrink-0">
+                          <div className="w-9 h-9 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 flex items-center justify-center font-semibold text-xs shrink-0">
                             {base.substring(0, 3)}
                           </div>
                           <div className="min-w-0">
                             <div className="flex items-baseline gap-2">
-                              <span className="text-sm font-semibold text-slate-900 truncate">
+                              <span className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
                                 {base}
                               </span>
-                              <span className="text-[11px] font-medium text-slate-500 tabular-nums">
+                              <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 tabular-nums">
                                 {formatUsd(item.livePriceUSD)}
                               </span>
                             </div>
-                            <div className="text-xs font-medium text-slate-500 truncate tabular-nums">
+                            <div className="text-xs font-medium text-slate-500 dark:text-slate-400 truncate tabular-nums">
                               {hideBalances ? '••••' : item.amount} {base}
                             </div>
                           </div>
@@ -1094,24 +1096,24 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({ refreshNon
 
                         {/* Right: Holding Total Value in TRY with USD conversion */}
                         <div className="text-right shrink-0 tabular-nums">
-                          <div className="text-sm font-semibold text-slate-900">
+                          <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                             {hideBalances
                               ? '••••••'
                               : formatBalance(item.valUSD)}
                           </div>
                           <div className="flex items-center justify-end gap-2 mt-0.5">
-                            <span className="text-[11px] font-medium text-slate-500">
+                            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
                               {hideBalances
                                 ? '••'
                                 : `≈ ${formatSecondary(item.valUSD)}`}
                             </span>
-                            <div className="w-10 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                            <div className="w-10 h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
                               <div
                                 className="h-full bg-blue-600 rounded-full"
                                 style={{ width: `${Math.min(100, Math.max(4, assetAllocationPercent))}%` }}
                               />
                             </div>
-                            <span className="text-[11px] font-medium text-slate-600 min-w-7 text-right">
+                            <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300 min-w-7 text-right">
                               %{assetAllocationPercent.toFixed(0)}
                             </span>
                           </div>

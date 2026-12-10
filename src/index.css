@@ -5,21 +5,86 @@
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
+@custom-variant dark {
+  &:where(:root:has(> head > meta[name="color-scheme"][content="dark"]), :root:has(> head > meta[name="color-scheme"][content="dark"]) *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not(:has(> head > meta[name="color-scheme"][content="light"])), :root:not(:has(> head > meta[name="color-scheme"][content="light"])) *) {
+      @slot;
+    }
+  }
+}
+
 @layer base {
   :root {
-    color-scheme: light;
-    accent-color: #2563eb;
+    color-scheme: light dark;
     --safe-top: env(safe-area-inset-top, 0px);
     --safe-bottom: env(safe-area-inset-bottom, 0px);
-    --bg-canvas: #f8fafc;
-    --bg-surface: #ffffff;
-    --bg-subtle: #f1f5f9;
-    --border-default: #e2e8f0;
-    --border-strong: #cbd5e1;
-    --text-primary: #0f172a;
-    --text-secondary: #334155;
-    --text-muted: #64748b;
-    --accent-primary: #2563eb;
+
+    --bg-canvas-light: #f8fafc;
+    --bg-canvas-dark: #0b1120;
+    --bg-surface-light: #ffffff;
+    --bg-surface-dark: #111827;
+    --bg-subtle-light: #f1f5f9;
+    --bg-subtle-dark: #1e293b;
+    --text-primary-light: #0f172a;
+    --text-primary-dark: #f1f5f9;
+    --accent-light: #2563eb;
+    --accent-dark: #3b82f6;
+    --scrollbar-thumb-light: #94a3b8;
+    --scrollbar-thumb-dark: #475569;
+    --scrollbar-track-light: #f1f5f9;
+    --scrollbar-track-dark: #0f172a;
+    --selection-bg-light: #dbeafe;
+    --selection-bg-dark: rgba(59, 130, 246, 0.35);
+    --selection-text-light: #1e3a8a;
+    --selection-text-dark: #eff6ff;
+
+    --bg-canvas: var(--bg-canvas-light);
+    --bg-surface: var(--bg-surface-light);
+    --bg-subtle: var(--bg-subtle-light);
+    --text-primary: var(--text-primary-light);
+    --accent-primary: var(--accent-light);
+    --scrollbar-thumb: var(--scrollbar-thumb-light);
+    --scrollbar-track: var(--scrollbar-track-light);
+    --selection-bg: var(--selection-bg-light);
+    --selection-text: var(--selection-text-light);
+
+    @media (prefers-color-scheme: dark) {
+      --bg-canvas: var(--bg-canvas-dark);
+      --bg-surface: var(--bg-surface-dark);
+      --bg-subtle: var(--bg-subtle-dark);
+      --text-primary: var(--text-primary-dark);
+      --accent-primary: var(--accent-dark);
+      --scrollbar-thumb: var(--scrollbar-thumb-dark);
+      --scrollbar-track: var(--scrollbar-track-dark);
+      --selection-bg: var(--selection-bg-dark);
+      --selection-text: var(--selection-text-dark);
+    }
+
+    @supports (color: light-dark(white, black)) {
+      --bg-canvas: light-dark(var(--bg-canvas-light), var(--bg-canvas-dark));
+      --bg-surface: light-dark(var(--bg-surface-light), var(--bg-surface-dark));
+      --bg-subtle: light-dark(var(--bg-subtle-light), var(--bg-subtle-dark));
+      --text-primary: light-dark(var(--text-primary-light), var(--text-primary-dark));
+      --accent-primary: light-dark(var(--accent-light), var(--accent-dark));
+      --scrollbar-thumb: light-dark(var(--scrollbar-thumb-light), var(--scrollbar-thumb-dark));
+      --scrollbar-track: light-dark(var(--scrollbar-track-light), var(--scrollbar-track-dark));
+      --selection-bg: light-dark(var(--selection-bg-light), var(--selection-bg-dark));
+      --selection-text: light-dark(var(--selection-text-light), var(--selection-text-dark));
+    }
+
+    &:has(> head > meta[name="color-scheme"][content="dark"]) {
+      color-scheme: dark;
+    }
+
+    &:has(> head > meta[name="color-scheme"][content="light"]) {
+      color-scheme: light;
+    }
+
+    accent-color: var(--accent-primary);
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
   }
 
   body {
@@ -27,18 +92,17 @@
     color: var(--text-primary);
     font-family: var(--font-sans);
     line-height: 1.5;
-    scrollbar-color: #94a3b8 #f1f5f9;
     -webkit-tap-highlight-color: transparent;
     overflow-x: hidden;
   }
 
   ::selection {
-    background-color: #dbeafe;
-    color: #1e3a8a;
+    background-color: var(--selection-bg);
+    color: var(--selection-text);
   }
 
   :focus-visible {
-    outline: 2px solid #2563eb;
+    outline: 2px solid var(--accent-primary);
     outline-offset: 2px;
   }
 }
@@ -100,23 +164,19 @@
 
 @keyframes priceFlashUp {
   0% {
-    background-color: rgba(16, 185, 129, 0.16);
-    color: #065f46;
+    background-color: rgba(16, 185, 129, 0.18);
   }
   100% {
     background-color: transparent;
-    color: inherit;
   }
 }
 
 @keyframes priceFlashDown {
   0% {
-    background-color: rgba(239, 68, 68, 0.16);
-    color: #9f1239;
+    background-color: rgba(239, 68, 68, 0.18);
   }
   100% {
     background-color: transparent;
-    color: inherit;
   }
 }
 

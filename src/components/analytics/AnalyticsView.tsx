@@ -14,6 +14,8 @@ import { MarketConditionsPanel } from './MarketConditionsPanel';
 import { MarketGateCard } from './MarketGateCard';
 import { TechnicalPanel } from './TechnicalPanel';
 import { DecisionBrief } from './DecisionBrief';
+import { SectorRotationCard } from './SectorRotationCard';
+import { TechnicalScreenerCard } from './TechnicalScreenerCard';
 
 const ANALYTICS_AUTO_REFRESH_MS = 60 * 60 * 1000;
 
@@ -58,6 +60,7 @@ export const AnalyticsView: FC = () => {
   const [isLoading, setIsLoading] = useState(!hasCurrentAnalyticsShape);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [loadError, setLoadError] = useState(false);
+  const [refreshNonce, setRefreshNonce] = useState(0);
 
   const handleTabChange = (tab: AnalyticsTab) => {
     triggerHaptic('light');
@@ -70,7 +73,10 @@ export const AnalyticsView: FC = () => {
   };
 
   const loadData = async (forceFresh = false) => {
-    if (forceFresh) setIsRefreshing(true);
+    if (forceFresh) {
+      setIsRefreshing(true);
+      setRefreshNonce((n) => n + 1);
+    }
     setLoadError(false);
     try {
       const data = await fetchComprehensiveAnalytics(forceFresh);
@@ -130,12 +136,12 @@ export const AnalyticsView: FC = () => {
   if (!analyticsData || !hasCurrentAnalyticsShape) {
     return (
       <div className="px-4 pb-24 pt-6 md:px-6 lg:pb-10">
-        <section className="forced-border-fallback rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
-          <div className="flex items-center gap-2 text-rose-600">
+        <section className="forced-border-fallback rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-xs">
+          <div className="flex items-center gap-2 text-rose-600 dark:text-rose-400">
             <AlertTriangle className="h-5 w-5 stroke-[1.75]" />
-            <h1 className="text-base font-semibold text-slate-900">Analiz verileri alınamadı</h1>
+            <h1 className="text-base font-semibold text-slate-900 dark:text-slate-100">Analiz verileri alınamadı</h1>
           </div>
-          <p className="mt-2 text-sm text-slate-600">Bağlantını kontrol edip analiz terminalini yeniden yükle.</p>
+          <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">Bağlantını kontrol edip analiz terminalini yeniden yükle.</p>
           <button
             type="button"
             onClick={() => void loadData(true)}
@@ -205,8 +211,8 @@ export const AnalyticsView: FC = () => {
         icon={<BarChart3 className="h-5 w-5 stroke-[1.75]" />}
         status={
           <div className="hidden text-right sm:block">
-            <p className="text-[11px] font-medium text-slate-500">Son tarama</p>
-            <p className="text-xs font-semibold text-slate-700 tabular-nums">{formatDateTime(meta.updatedAt)}</p>
+            <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Son tarama</p>
+            <p className="text-xs font-semibold text-slate-700 dark:text-slate-200 tabular-nums">{formatDateTime(meta.updatedAt)}</p>
           </div>
         }
         action={
@@ -216,9 +222,9 @@ export const AnalyticsView: FC = () => {
             disabled={isRefreshing}
             aria-label="Analiz verilerini yenile"
             title="Verileri yenile"
-            className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shadow-2xs transition-colors disabled:cursor-wait disabled:opacity-60 active:scale-[0.98]"
+            className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 shadow-2xs transition-colors disabled:cursor-wait disabled:opacity-60 active:scale-[0.98]"
           >
-            <RefreshCw className={`h-4 w-4 stroke-[1.75] ${isRefreshing ? 'animate-spin text-blue-600' : ''}`} />
+            <RefreshCw className={`h-4 w-4 stroke-[1.75] ${isRefreshing ? 'animate-spin text-blue-600 dark:text-blue-400' : ''}`} />
           </button>
         }
       />
@@ -269,10 +275,10 @@ export const AnalyticsView: FC = () => {
 
             <section aria-labelledby="quick-scan-title">
               <div className="mb-2.5 flex items-center justify-between gap-2">
-                <h2 id="quick-scan-title" className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                <h2 id="quick-scan-title" className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   Hızlı Tarama
                 </h2>
-                <span className="text-[11px] font-medium text-slate-500">Detay için dokun</span>
+                <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Detay için dokun</span>
               </div>
               <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
                 {quickSignals.map((signal) => (
@@ -289,6 +295,8 @@ export const AnalyticsView: FC = () => {
               </div>
             </section>
 
+            <SectorRotationCard refreshNonce={refreshNonce} />
+
             <DecisionBrief data={analyticsData} />
           </div>
         )}
@@ -303,12 +311,14 @@ export const AnalyticsView: FC = () => {
             fundingRate={fundingRate}
             takerVolume={takerVolume}
             openInterest={openInterest}
+            refreshNonce={refreshNonce}
           />
         )}
 
         {activeTab === 'technical' && (
-          <div className="grid gap-4">
+          <div className="grid min-w-0 gap-4">
             <TechnicalPanel technicalIndicator={technicalIndicator} />
+            <TechnicalScreenerCard refreshNonce={refreshNonce} />
             <MarketConditionsPanel
               marketBreadth={marketBreadth}
               volatilityRegime={volatilityRegime}
@@ -318,7 +328,7 @@ export const AnalyticsView: FC = () => {
         )}
       </div>
 
-      <footer className="mt-5 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs leading-relaxed text-slate-500">
+      <footer className="mt-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
         Bu ekran bilgilendirme amaçlıdır; yatırım tavsiyesi değildir. On-chain ve vadeli göstergeler gecikmeli ya da önbellekten gelebilir.
       </footer>
     </div>

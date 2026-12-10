@@ -31,12 +31,28 @@ export interface PortfolioAsset {
   timestamp: number;
 }
 
+export type PortfolioTransactionType = 'buy' | 'dca' | 'sell' | 'edit' | 'import';
+
+export interface PortfolioTransaction {
+  id: string;
+  type: PortfolioTransactionType;
+  symbol: string;
+  amount: number;
+  priceUsd: number;
+  totalUsd: number;
+  realizedPnLUsd?: number;
+  note?: string;
+  timestamp: number;
+}
+
 export interface PortfolioGroup {
   id: string;
   name: string;
   assets: PortfolioAsset[];
   realizedPnL: number;
   createdAt: number;
+  transactions?: PortfolioTransaction[];
+  targetWeights?: Record<string, number>;
 }
 
 export interface PortfolioBackupData {
@@ -173,6 +189,23 @@ export interface MarketAnalyticsData {
     crossSignal?: string;
     currentPrice: number;
     trendLabel: string;
+    macd?: {
+      macd: number;
+      signal: number;
+      histogram: number;
+    };
+    returns?: {
+      d7: number | null;
+      d30: number | null;
+      d90: number | null;
+    };
+    maxDrawdown90d?: number | null;
+    levels?: {
+      support20d: number;
+      resistance20d: number;
+      support60d: number;
+      resistance60d: number;
+    };
     freshness: DataFreshness;
   };
   marketBreadth: {
@@ -208,4 +241,42 @@ export interface MarketAnalyticsData {
     positiveChecks: number;
     riskChecks: number;
   };
+}
+
+export interface SectorRotationItem {
+  id: 'l1' | 'l2' | 'meme' | 'ai' | 'defi';
+  label: string;
+  avgChange24h: number;
+  weightedChange24h: number;
+  totalVolumeUsd: number;
+  advancingCount: number;
+  totalCount: number;
+  breadthPercent: number;
+  leaderSymbol: string;
+  leaderChange24h: number;
+}
+
+export interface FuturesBasisRow {
+  symbol: string;
+  baseAsset: string;
+  markPrice: number;
+  indexPrice: number;
+  basisPercent: number;
+  fundingRatePercent: number;
+  annualizedApr: number;
+  nextFundingTime: number;
+}
+
+export interface TechnicalScreenerRow {
+  symbol: string;
+  baseAsset: string;
+  price: number;
+  rsi14: number;
+  sma20: number;
+  distSma20Pct: number;
+  macdHistogram: number | null;
+  return7d: number | null;
+  return30d: number | null;
+  signal: 'bullish' | 'neutral' | 'bearish';
+  signalLabel: string;
 }

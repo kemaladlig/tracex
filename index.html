@@ -2,11 +2,32 @@
 <html lang="tr">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/png" href="/icon.png" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      try {
+        var s = localStorage.getItem('color-scheme');
+        var meta = document.querySelector('meta[name="color-scheme"]');
+        if (s === 'light' || s === 'dark') {
+          if (meta) meta.content = s;
+        }
+      } catch (e) {}
+    </script>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="alternate icon" type="image/png" href="/icon.png" />
     <link rel="apple-touch-icon" href="/icon.png" />
     <link rel="manifest" href="/manifest.json" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content" />
     <meta name="theme-color" content="#f8fafc" />
+    <script>
+      try {
+        var storedScheme = localStorage.getItem('color-scheme');
+        var isDarkInitial =
+          storedScheme === 'dark' ||
+          (!storedScheme && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        var tc = document.querySelector('meta[name="theme-color"]');
+        if (tc) tc.content = isDarkInitial ? '#0b1120' : '#f8fafc';
+      } catch (e) {}
+    </script>
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <title>TraceX - Kripto & Portföy</title>
@@ -27,6 +48,26 @@
         z-index: 99999;
         user-select: none;
         overflow: hidden;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not(:has(> head > meta[name="color-scheme"][content="light"])) #splash-screen {
+          background-color: #0b1120;
+          color: #f8fafc;
+        }
+      }
+      :root:has(> head > meta[name="color-scheme"][content="dark"]) #splash-screen {
+        background-color: #0b1120;
+        color: #f8fafc;
+      }
+      :root:has(> head > meta[name="color-scheme"][content="light"]) #splash-screen {
+        background-color: #f8fafc;
+        color: #0f172a;
+      }
+      @supports (color: light-dark(white, black)) {
+        #splash-screen {
+          background-color: light-dark(#f8fafc, #0b1120);
+          color: light-dark(#0f172a, #f8fafc);
+        }
       }
       .splash-content {
         display: flex;
@@ -53,15 +94,34 @@
       }
     </style>
   </head>
-  <body class="bg-slate-50 text-slate-900 antialiased selection:bg-blue-100 selection:text-blue-900">
+  <body class="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 antialiased selection:bg-blue-100 selection:text-blue-900 dark:selection:bg-blue-500/30 dark:selection:text-blue-100">
     <div id="root">
       <div id="splash-screen">
         <div class="splash-content">
           <div style="display: flex; align-items: center; gap: 10px;">
-            <div style="width: 32px; height: 32px; background: #0f172a; color: #ffffff; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; letter-spacing: -0.02em; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.16);">
-              TX
-            </div>
-            <span style="font-weight: 600; font-size: 18px; letter-spacing: -0.02em; color: #0f172a;">TraceX</span>
+            <svg width="36" height="36" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="border-radius: 9px; flex-shrink: 0; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.18);">
+              <defs>
+                <linearGradient id="sp-bg" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#172554" />
+                  <stop offset="52%" stop-color="#0f172a" />
+                  <stop offset="100%" stop-color="#020617" />
+                </linearGradient>
+                <linearGradient id="sp-slash" x1="55" y1="14" x2="30" y2="50" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#60a5fa" />
+                  <stop offset="100%" stop-color="#2563eb" />
+                </linearGradient>
+                <mask id="sp-mask">
+                  <rect width="64" height="64" fill="#ffffff" />
+                  <path d="M 47.2 14 H 57.8 L 37.8 50 H 27.2 Z" fill="#000000" />
+                </mask>
+              </defs>
+              <rect width="64" height="64" rx="16" fill="url(#sp-bg)" />
+              <rect x="0.5" y="0.5" width="63" height="63" rx="15.5" stroke="#ffffff" stroke-opacity="0.12" />
+              <path d="M 8.5 20 H 26.5 V 25.5 H 20.3 V 44 H 14.7 V 25.5 H 8.5 Z" fill="#ffffff" />
+              <path d="M 31.2 20 H 37.2 L 53.8 44 H 47.8 Z" fill="#ffffff" mask="url(#sp-mask)" />
+              <path d="M 49.6 14 H 55.4 L 35.4 50 H 29.6 Z" fill="url(#sp-slash)" />
+            </svg>
+            <span style="font-weight: 600; font-size: 18px; letter-spacing: -0.02em;">TraceX</span>
           </div>
 
           <svg width="112" height="40" viewBox="0 0 112 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">

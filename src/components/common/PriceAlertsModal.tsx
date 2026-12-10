@@ -153,7 +153,7 @@ export const PriceAlertsModal: React.FC<PriceAlertsModalProps> = ({
       variant="sheet"
       title={
         <span className="flex items-center gap-2.5">
-          <span className="w-8 h-8 rounded-lg bg-blue-50 border border-blue-100 text-blue-600 flex items-center justify-center shrink-0">
+          <span className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-500/15 border border-blue-100 dark:border-blue-500/20 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
             <Bell className="w-4 h-4 stroke-[1.75]" />
           </span>
           <span>Fiyat Alarmları ({activeAlerts.length})</span>
@@ -163,8 +163,8 @@ export const PriceAlertsModal: React.FC<PriceAlertsModalProps> = ({
     >
       <div className="flex-1 overflow-y-auto p-5 space-y-5 no-scrollbar">
         {notifPermission === 'default' && (
-          <div className="p-3 bg-blue-50/70 border border-blue-200/80 rounded-xl flex items-center justify-between gap-3">
-            <div className="text-xs font-medium text-slate-700 leading-snug">
+          <div className="p-3 bg-blue-50/70 dark:bg-blue-500/10 border border-blue-200/80 dark:border-blue-500/30 rounded-xl flex items-center justify-between gap-3">
+            <div className="text-xs font-medium text-slate-700 dark:text-slate-300 leading-snug">
               Tarayıcı bildirimlerini açarak uygulama arka plandayken de uyarı alabilirsiniz.
             </div>
             <button
@@ -180,16 +180,16 @@ export const PriceAlertsModal: React.FC<PriceAlertsModalProps> = ({
         {/* New Alert Form */}
         <form
           onSubmit={handleSubmit}
-          className="p-4 bg-slate-50/70 border border-slate-200 rounded-xl space-y-3.5"
+          className="p-4 bg-slate-50/70 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl space-y-3.5"
         >
           <div className="relative">
             <div className="flex items-center justify-between mb-1.5">
-              <label htmlFor="alert-symbol-input" className="text-xs font-medium text-slate-700">
+              <label htmlFor="alert-symbol-input" className="text-xs font-medium text-slate-700 dark:text-slate-300">
                 Coin Sembolü
               </label>
               {livePrice > 0 && (
-                <span className="text-xs font-medium text-slate-500 tabular-nums">
-                  Canlı: <strong className="text-slate-900">{formatCurrency(livePrice, 'USD', 1)}</strong>
+                <span className="text-xs font-medium text-slate-500 dark:text-slate-400 tabular-nums">
+                  Canlı: <strong className="text-slate-900 dark:text-slate-100">{formatCurrency(livePrice, 'USD', 1)}</strong>
                 </span>
               )}
             </div>
@@ -206,12 +206,12 @@ export const PriceAlertsModal: React.FC<PriceAlertsModalProps> = ({
                   setError('');
                 }}
                 placeholder="BTC, ETH, SOL..."
-                className="w-full min-h-11 pl-9 pr-3 py-2 bg-white border border-slate-300 rounded-lg text-sm font-medium text-slate-900 uppercase focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15"
+                className="w-full min-h-11 pl-9 pr-3 py-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm font-medium text-slate-900 dark:text-slate-100 uppercase focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15"
               />
             </div>
 
             {isDropdownOpen && filteredCoins.length > 0 && (
-              <div className="absolute left-0 right-0 top-full mt-1.5 bg-white border border-slate-200 rounded-xl shadow-lg max-h-44 overflow-y-auto z-30 divide-y divide-slate-100 no-scrollbar">
+              <div className="absolute left-0 right-0 top-full mt-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-lg max-h-44 overflow-y-auto z-30 divide-y divide-slate-100 dark:divide-slate-800 no-scrollbar">
                 {filteredCoins.map((coin) => (
                   <button
                     key={coin.symbol}
@@ -220,10 +220,10 @@ export const PriceAlertsModal: React.FC<PriceAlertsModalProps> = ({
                       setSymbolInput(coin.baseAsset);
                       setIsDropdownOpen(false);
                     }}
-                    className="w-full flex items-center justify-between px-3.5 py-2.5 text-left hover:bg-slate-50 cursor-pointer text-xs transition-colors"
+                    className="w-full flex items-center justify-between px-3.5 py-2.5 text-left hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer text-xs transition-colors"
                   >
-                    <span className="font-semibold text-slate-900">{coin.baseAsset}/USDT</span>
-                    <span className="font-medium text-slate-600 tabular-nums">{formatCurrency(coin.price, 'USD', 1)}</span>
+                    <span className="font-semibold text-slate-900 dark:text-slate-100">{coin.baseAsset}/USDT</span>
+                    <span className="font-medium text-slate-600 dark:text-slate-300 tabular-nums">{formatCurrency(coin.price, 'USD', 1)}</span>
                   </button>
                 ))}
               </div>
@@ -240,8 +240,8 @@ export const PriceAlertsModal: React.FC<PriceAlertsModalProps> = ({
               aria-pressed={condition === 'above'}
               className={`min-h-11 flex items-center justify-center gap-1.5 rounded-lg border text-xs font-semibold cursor-pointer transition-colors ${
                 condition === 'above'
-                  ? 'bg-emerald-50 border-emerald-300 text-emerald-800 shadow-2xs'
-                  : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                  ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-300 dark:border-emerald-500/40 text-emerald-800 dark:text-emerald-300 shadow-2xs'
+                  : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
               }`}
             >
               <TrendingUp className="w-3.5 h-3.5 stroke-[1.75]" />
@@ -256,8 +256,8 @@ export const PriceAlertsModal: React.FC<PriceAlertsModalProps> = ({
               aria-pressed={condition === 'below'}
               className={`min-h-11 flex items-center justify-center gap-1.5 rounded-lg border text-xs font-semibold cursor-pointer transition-colors ${
                 condition === 'below'
-                  ? 'bg-rose-50 border-rose-300 text-rose-800 shadow-2xs'
-                  : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                  ? 'bg-rose-50 dark:bg-rose-500/15 border-rose-300 dark:border-rose-500/40 text-rose-800 dark:text-rose-300 shadow-2xs'
+                  : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
               }`}
             >
               <TrendingDown className="w-3.5 h-3.5 stroke-[1.75]" />
@@ -266,7 +266,7 @@ export const PriceAlertsModal: React.FC<PriceAlertsModalProps> = ({
           </div>
 
           <div>
-            <label htmlFor="alert-target-input" className="block text-xs font-medium text-slate-700 mb-1.5">
+            <label htmlFor="alert-target-input" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
               Hedef Fiyat (USD)
             </label>
             <input
@@ -276,7 +276,7 @@ export const PriceAlertsModal: React.FC<PriceAlertsModalProps> = ({
               value={targetPriceInput}
               onChange={(e) => handleTargetChange(e.target.value)}
               placeholder={livePrice > 0 ? formatPresetTarget(livePrice) : 'Örn: 100000'}
-              className="w-full min-h-11 px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm font-semibold text-slate-900 tabular-nums focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15"
+              className="w-full min-h-11 px-3 py-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-sm font-semibold text-slate-900 dark:text-slate-100 tabular-nums focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15"
             />
             {livePrice > 0 && (
               <div className="grid grid-cols-4 gap-1.5 mt-2">
@@ -287,8 +287,8 @@ export const PriceAlertsModal: React.FC<PriceAlertsModalProps> = ({
                     onClick={() => handleApplyPreset(pct)}
                     className={`min-h-9 py-1.5 rounded-lg border text-xs font-semibold tabular-nums cursor-pointer transition-colors active:scale-[0.98] ${
                       pct < 0
-                        ? 'bg-white border-slate-200 hover:bg-rose-50 hover:border-rose-200 text-rose-700'
-                        : 'bg-white border-slate-200 hover:bg-emerald-50 hover:border-emerald-200 text-emerald-700'
+                        ? 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 hover:bg-rose-50 dark:hover:bg-rose-500/15 hover:border-rose-200 dark:hover:border-rose-500/30 text-rose-700 dark:text-rose-300'
+                        : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 hover:bg-emerald-50 dark:hover:bg-emerald-500/15 hover:border-emerald-200 dark:hover:border-emerald-500/30 text-emerald-700 dark:text-emerald-300'
                     }`}
                   >
                     {pct > 0 ? `+${pct}%` : `${pct}%`}
@@ -298,7 +298,7 @@ export const PriceAlertsModal: React.FC<PriceAlertsModalProps> = ({
             )}
           </div>
 
-          {error && <p className="text-xs text-rose-600 font-medium">{error}</p>}
+          {error && <p className="text-xs text-rose-600 dark:text-rose-400 font-medium">{error}</p>}
 
           <button
             type="submit"
@@ -310,11 +310,11 @@ export const PriceAlertsModal: React.FC<PriceAlertsModalProps> = ({
 
         {/* Active Alerts */}
         <div>
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2.5">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2.5">
             Aktif Alarmlar ({activeAlerts.length})
           </h3>
           {activeAlerts.length === 0 ? (
-            <div className="p-5 bg-slate-50/70 border border-slate-200 rounded-xl text-center text-xs text-slate-500">
+            <div className="p-5 bg-slate-50/70 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl text-center text-xs text-slate-500 dark:text-slate-400">
               Henüz aktif fiyat alarmı bulunmuyor.
             </div>
           ) : (
@@ -328,7 +328,7 @@ export const PriceAlertsModal: React.FC<PriceAlertsModalProps> = ({
                 return (
                   <div
                     key={alert.id}
-                    className="p-3 bg-white border border-slate-200 rounded-xl shadow-2xs flex items-center justify-between gap-2.5"
+                    className="p-3 bg-white dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl shadow-2xs flex items-center justify-between gap-2.5"
                   >
                     <button
                       type="button"
@@ -341,8 +341,8 @@ export const PriceAlertsModal: React.FC<PriceAlertsModalProps> = ({
                       <span
                         className={`w-9 h-9 rounded-lg border flex items-center justify-center shrink-0 ${
                           isAbove
-                            ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
-                            : 'bg-rose-50 border-rose-200 text-rose-700'
+                            ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300'
+                            : 'bg-rose-50 dark:bg-rose-500/15 border-rose-200 dark:border-rose-500/30 text-rose-700 dark:text-rose-300'
                         }`}
                       >
                         {isAbove ? (
@@ -353,12 +353,12 @@ export const PriceAlertsModal: React.FC<PriceAlertsModalProps> = ({
                       </span>
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
-                          <span className="text-sm font-semibold text-slate-900">{base}</span>
-                          <span className="text-xs font-semibold text-indigo-600 tabular-nums">
+                          <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">{base}</span>
+                          <span className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 tabular-nums">
                             {isAbove ? '≥' : '≤'} {formatCurrency(alert.targetPrice, 'USD', 1)}
                           </span>
                         </div>
-                        <div className="text-[11px] font-medium text-slate-500 tabular-nums">
+                        <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400 tabular-nums">
                           {spot > 0
                             ? `Şu an: ${formatCurrency(spot, 'USD', 1)} (${diffPct !== null ? `${diffPct >= 0 ? '+' : ''}${diffPct.toFixed(1)}%` : ''})`
                             : 'Canlı fiyat bekleniyor'}
@@ -374,7 +374,7 @@ export const PriceAlertsModal: React.FC<PriceAlertsModalProps> = ({
                       }}
                       title="Grafiği Aç"
                       aria-label={`${base} grafiğini aç`}
-                      className="min-h-10 min-w-10 flex items-center justify-center rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 transition-colors cursor-pointer"
+                      className="min-h-10 min-w-10 flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors cursor-pointer"
                     >
                       <LineChart className="w-4 h-4 stroke-[1.75]" />
                     </button>
@@ -384,7 +384,7 @@ export const PriceAlertsModal: React.FC<PriceAlertsModalProps> = ({
                       onClick={() => removePriceAlert(alert.id)}
                       title="Alarmı Sil"
                       aria-label={`${base} alarmını sil`}
-                      className="min-h-10 min-w-10 flex items-center justify-center rounded-lg border border-slate-200 bg-white hover:bg-rose-50 hover:border-rose-200 text-rose-600 transition-colors cursor-pointer"
+                      className="min-h-10 min-w-10 flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-500/15 hover:border-rose-200 dark:hover:border-rose-500/30 text-rose-600 dark:text-rose-400 transition-colors cursor-pointer"
                     >
                       <Trash2 className="w-4 h-4 stroke-[1.75]" />
                     </button>
@@ -399,14 +399,14 @@ export const PriceAlertsModal: React.FC<PriceAlertsModalProps> = ({
         {triggeredAlerts.length > 0 && (
           <div>
             <div className="flex items-center justify-between mb-2">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-                <BellRing className="w-3.5 h-3.5 text-blue-600 stroke-[1.75]" />
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                <BellRing className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 stroke-[1.75]" />
                 Tetiklenenler ({triggeredAlerts.length})
               </h3>
               <button
                 type="button"
                 onClick={clearTriggeredAlerts}
-                className="text-xs font-medium text-slate-600 hover:text-rose-600 transition-colors cursor-pointer"
+                className="text-xs font-medium text-slate-600 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 transition-colors cursor-pointer"
               >
                 Temizle
               </button>
@@ -415,13 +415,13 @@ export const PriceAlertsModal: React.FC<PriceAlertsModalProps> = ({
               {triggeredAlerts.map((alert) => (
                 <div
                   key={alert.id}
-                  className="px-3 py-2 bg-slate-50 border border-slate-200/80 rounded-lg flex items-center justify-between text-xs"
+                  className="px-3 py-2 bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700 rounded-lg flex items-center justify-between text-xs"
                 >
-                  <span className="font-semibold text-slate-800 tabular-nums">
+                  <span className="font-semibold text-slate-800 dark:text-slate-200 tabular-nums">
                     {cleanSymbol(alert.symbol).base} {alert.condition === 'above' ? '≥' : '≤'}{' '}
                     {formatCurrency(alert.targetPrice, 'USD', 1)}
                   </span>
-                  <span className="text-[11px] font-medium text-slate-500 tabular-nums">
+                  <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 tabular-nums">
                     {alert.triggeredAt
                       ? new Date(alert.triggeredAt).toLocaleTimeString('tr-TR', {
                           hour: '2-digit',

@@ -67,7 +67,7 @@ export const SellAssetModal: React.FC<SellAssetModalProps> = ({ asset, isOpen, o
       variant="centered"
       title={
         <span className="flex items-center gap-2.5">
-          <span className="w-8 h-8 rounded-lg bg-rose-50 border border-rose-200/80 text-rose-600 flex items-center justify-center shrink-0">
+          <span className="w-8 h-8 rounded-lg bg-rose-50 dark:bg-rose-950/60 border border-rose-200/80 dark:border-rose-800/70 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
             <MinusCircle className="w-4.5 h-4.5 stroke-[1.75]" />
           </span>
           <span>Pozisyon Satışı · {base}</span>
@@ -80,23 +80,23 @@ export const SellAssetModal: React.FC<SellAssetModalProps> = ({ asset, isOpen, o
         <div className="flex-1 overflow-y-auto p-5 space-y-4 no-scrollbar">
           {/* Live Price and Cost Overview Box */}
           <div className="grid grid-cols-2 gap-2.5 text-xs tabular-nums">
-            <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl">
-              <span className="text-[11px] text-slate-500 font-medium block mb-0.5">Ort. Alış (USD)</span>
-              <span className="block font-semibold text-slate-900 text-sm">{formatUsd(costBasisUsd)}</span>
+            <div className="p-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl">
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium block mb-0.5">Ort. Alış (USD)</span>
+              <span className="block font-semibold text-slate-900 dark:text-slate-100 text-sm">{formatUsd(costBasisUsd)}</span>
             </div>
-            <div className="p-3 bg-blue-50/60 border border-blue-200/80 rounded-xl">
-              <span className="text-[11px] text-blue-700 font-medium block mb-0.5">Canlı Satış Fiyatı (USD)</span>
-              <span className="block font-semibold text-slate-900 text-sm">{formatUsd(currentUnitPriceUsd)}</span>
+            <div className="p-3 bg-blue-50/60 dark:bg-blue-950/40 border border-blue-200/80 dark:border-blue-800/70 rounded-xl">
+              <span className="text-[11px] text-blue-700 dark:text-blue-300 font-medium block mb-0.5">Canlı Satış Fiyatı (USD)</span>
+              <span className="block font-semibold text-slate-900 dark:text-slate-100 text-sm">{formatUsd(currentUnitPriceUsd)}</span>
             </div>
           </div>
 
           {/* Amount Input */}
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <label htmlFor="sell-asset-amount" className="text-xs font-medium text-slate-700">
+              <label htmlFor="sell-asset-amount" className="text-xs font-medium text-slate-700 dark:text-slate-300">
                 Satılacak Miktar ({base})
               </label>
-              <span className="text-[11px] text-slate-500 tabular-nums">
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                 Eldeki: {asset.amount}
               </span>
             </div>
@@ -112,7 +112,7 @@ export const SellAssetModal: React.FC<SellAssetModalProps> = ({ asset, isOpen, o
                   setSellAmount(e.target.value);
                   setError('');
                 }}
-                className="w-full min-h-11 px-3 py-2 bg-white border border-slate-300 rounded-lg text-slate-900 text-sm font-semibold tabular-nums focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15"
+                className="w-full min-h-11 px-3 py-2 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 text-sm font-semibold tabular-nums focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15"
               />
             </div>
 
@@ -123,7 +123,7 @@ export const SellAssetModal: React.FC<SellAssetModalProps> = ({ asset, isOpen, o
                   type="button"
                   key={pct}
                   onClick={() => handlePercentageSelect(pct)}
-                  className="min-h-9 py-1.5 bg-white hover:bg-slate-50 border border-slate-200 hover:border-slate-300 rounded-lg text-xs font-semibold text-slate-700 tabular-nums transition-colors cursor-pointer active:scale-[0.98]"
+                  className="min-h-9 py-1.5 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 rounded-lg text-xs font-semibold text-slate-700 dark:text-slate-200 tabular-nums transition-colors cursor-pointer active:scale-[0.98]"
                 >
                   %{pct}
                 </button>
@@ -133,16 +133,16 @@ export const SellAssetModal: React.FC<SellAssetModalProps> = ({ asset, isOpen, o
 
           {/* Realized PnL Calculation Box */}
           {numSellAmount > 0 && (
-            <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl tabular-nums space-y-2">
+            <div className="p-3.5 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl tabular-nums space-y-2">
               <div className="flex items-center justify-between text-xs">
-                <span className="text-slate-600 font-medium">Toplam Tahsilat</span>
-                <span className="font-semibold text-slate-900">{formatBalance(totalSellValue)}</span>
+                <span className="text-slate-600 dark:text-slate-400 font-medium">Toplam Tahsilat</span>
+                <span className="font-semibold text-slate-900 dark:text-slate-100">{formatBalance(totalSellValue)}</span>
               </div>
-              <div className="flex items-center justify-between text-xs pt-2 border-t border-slate-200/80">
-                <span className="text-slate-600 font-medium">Gerçekleşecek K/Z</span>
+              <div className="flex items-center justify-between text-xs pt-2 border-t border-slate-200/80 dark:border-slate-700">
+                <span className="text-slate-600 dark:text-slate-400 font-medium">Gerçekleşecek K/Z</span>
                 <span
                   className={`inline-flex items-center gap-0.5 font-semibold ${
-                    isProfit ? 'text-emerald-700' : 'text-rose-700'
+                    isProfit ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'
                   }`}
                 >
                   {isProfit ? <ArrowUpRight className="w-3.5 h-3.5 stroke-[2]" /> : <ArrowDownRight className="w-3.5 h-3.5 stroke-[2]" />}
@@ -152,15 +152,15 @@ export const SellAssetModal: React.FC<SellAssetModalProps> = ({ asset, isOpen, o
             </div>
           )}
 
-          {error && <p className="text-xs text-rose-600 font-medium">{error}</p>}
+          {error && <p className="text-xs text-rose-600 dark:text-rose-400 font-medium">{error}</p>}
         </div>
 
         {/* Sticky Bottom Action Bar */}
-        <div className="p-4 pb-safe border-t border-slate-200 bg-slate-50/90 shrink-0 z-10 flex items-center gap-2.5">
+        <div className="p-4 pb-safe border-t border-slate-200 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-950/90 shrink-0 z-10 flex items-center gap-2.5">
           <button
             type="button"
             onClick={onClose}
-            className="flex-1 min-h-11 py-2.5 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-xs font-semibold rounded-lg shadow-2xs transition-colors cursor-pointer active:scale-[0.98]"
+            className="flex-1 min-h-11 py-2.5 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold rounded-lg shadow-2xs transition-colors cursor-pointer active:scale-[0.98]"
           >
             İptal
           </button>

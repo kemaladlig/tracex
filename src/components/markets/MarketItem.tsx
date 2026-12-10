@@ -97,11 +97,11 @@ const MarketItemInner: React.FC<MarketItemProps> = ({
       onDrop={(e) => onDrop?.(index, e)}
       onDragEnd={onDragEnd}
       data-drag-index={index}
-      className={`forced-border-fallback group grid grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-2 min-h-16 px-3 py-2.5 bg-white border border-slate-200/90 rounded-xl shadow-[0_1px_2px_rgba(15,23,42,0.03)] cursor-pointer transition-all duration-150 hover:border-slate-300 hover:shadow-sm lg:hover:-translate-y-0.5 ${
+      className={`forced-border-fallback group grid grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-2 min-h-16 px-3 py-2.5 bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-xl shadow-[0_1px_2px_rgba(15,23,42,0.03)] dark:shadow-none cursor-pointer transition-all duration-150 hover:border-slate-300 dark:hover:border-slate-700 hover:shadow-sm lg:hover:-translate-y-0.5 ${
         isDragging
-          ? 'opacity-45 border-dashed border-blue-500 bg-blue-50/40'
+          ? 'opacity-45 border-dashed border-blue-500 bg-blue-50/40 dark:bg-blue-950/30'
           : isDragOver
-          ? 'bg-blue-50/40 ring-2 ring-blue-500 ring-inset'
+          ? 'bg-blue-50/40 dark:bg-blue-950/30 ring-2 ring-blue-500 ring-inset'
           : ''
       }`}
     >
@@ -114,20 +114,20 @@ const MarketItemInner: React.FC<MarketItemProps> = ({
               onTouchStartHandle?.(e, index);
             }}
             onClick={(e) => e.stopPropagation()}
-            className="touch-none select-none cursor-grab active:cursor-grabbing p-1 -ml-1 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-md transition-colors shrink-0"
+            className="touch-none select-none cursor-grab active:cursor-grabbing p-1 -ml-1 text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-md transition-colors shrink-0"
             title="Sıralamak için tutup sürükleyin"
             aria-hidden="true"
           >
             <GripVertical className="w-4 h-4 stroke-[1.75]" />
           </div>
         )}
-        <div className="relative w-9 h-9 rounded-lg bg-slate-100 border border-slate-200/80 flex items-center justify-center font-semibold text-xs text-slate-800 shrink-0">
+        <div className="relative w-9 h-9 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 flex items-center justify-center font-semibold text-xs text-slate-800 dark:text-slate-200 shrink-0">
           {base.substring(0, 3)}
           {isStale && !isDragging && !isDragOver && (
             <span
               aria-hidden="true"
               title="Canlı veri bekleniyor"
-              className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-amber-500 ring-2 ring-white animate-livePulse"
+              className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-amber-500 ring-2 ring-white dark:ring-slate-900 animate-livePulse"
             />
           )}
         </div>
@@ -136,14 +136,14 @@ const MarketItemInner: React.FC<MarketItemProps> = ({
       {/* Col 2: Symbol + volume (truncates, never pushes price) */}
       <div className="min-w-0">
         <div className="flex items-center gap-1.5 min-w-0">
-          <span className="font-semibold text-slate-900 text-sm sm:text-[15px] tracking-tight truncate">
+          <span className="font-semibold text-slate-900 dark:text-slate-100 text-sm sm:text-[15px] tracking-tight truncate">
             {base}
           </span>
-          <span className="text-[10px] font-medium text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded shrink-0">
+          <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded shrink-0">
             {quote}
           </span>
         </div>
-        <div className="text-[11px] sm:text-xs text-slate-500 truncate tabular-nums">
+        <div className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 truncate tabular-nums">
           {ticker?.quoteVolume
             ? ticker.quoteVolume >= 1_000_000_000
               ? `Hacim $${(ticker.quoteVolume / 1_000_000_000).toFixed(2)}B`
@@ -161,12 +161,12 @@ const MarketItemInner: React.FC<MarketItemProps> = ({
         }`}
       >
         <div
-          className={`font-semibold text-sm sm:text-[15px] text-slate-900 tracking-tight px-1 py-0.5 rounded-md ${flashClass}`}
+          className={`font-semibold text-sm sm:text-[15px] text-slate-900 dark:text-slate-100 tracking-tight px-1 py-0.5 rounded-md ${flashClass}`}
         >
           {ticker ? (
             formatCurrency(ticker.price, 'USD', 1)
           ) : (
-            <span className="text-xs text-slate-400">Yükleniyor...</span>
+            <span className="text-xs text-slate-400 dark:text-slate-500">Yükleniyor...</span>
           )}
         </div>
         <div className="flex items-center justify-end mt-0.5">
@@ -174,8 +174,8 @@ const MarketItemInner: React.FC<MarketItemProps> = ({
             <span
               className={`inline-flex items-center justify-center gap-0.5 text-[11px] sm:text-xs font-semibold px-1.5 py-0.5 rounded-md border ${
                 isPositive
-                  ? 'bg-emerald-50 border-emerald-200/80 text-emerald-700'
-                  : 'bg-rose-50 border-rose-200/80 text-rose-700'
+                  ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200/80 dark:border-emerald-800/70 text-emerald-700 dark:text-emerald-400'
+                  : 'bg-rose-50 dark:bg-rose-950/50 border-rose-200/80 dark:border-rose-800/70 text-rose-700 dark:text-rose-400'
               }`}
             >
               {isPositive ? (
@@ -186,7 +186,7 @@ const MarketItemInner: React.FC<MarketItemProps> = ({
               {formatPercentage(ticker.changePercent24h)}
             </span>
           ) : (
-            <span className="text-xs text-slate-400">--</span>
+            <span className="text-xs text-slate-400 dark:text-slate-500">--</span>
           )}
         </div>
       </div>
@@ -200,8 +200,8 @@ const MarketItemInner: React.FC<MarketItemProps> = ({
         aria-pressed={isFavorite}
         className={`w-10 h-11 -mr-1 grid place-items-center rounded-lg transition-colors cursor-pointer shrink-0 ${
           isFavorite
-            ? 'text-amber-500 hover:bg-amber-50'
-            : 'text-slate-300 hover:text-amber-400 hover:bg-slate-100'
+            ? 'text-amber-500 hover:bg-amber-50 dark:hover:bg-amber-950/40'
+            : 'text-slate-300 dark:text-slate-600 hover:text-amber-400 hover:bg-slate-100 dark:hover:bg-slate-800'
         }`}
       >
         <Star

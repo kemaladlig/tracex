@@ -17,7 +17,7 @@ export const OfflineBanner: React.FC = () => {
 
   if (!isOnline) {
     return (
-      <div role="status" className="w-full bg-slate-900 text-slate-100 border-b border-slate-800 px-4 py-2 text-xs flex items-center justify-between gap-2 animate-feedback">
+      <div role="status" className="w-full bg-slate-900 dark:bg-slate-950 text-slate-100 border-b border-slate-800 dark:border-slate-800/80 px-4 py-2 text-xs flex items-center justify-between gap-2 animate-feedback">
         <div className="flex items-center gap-2 font-semibold">
           <WifiOff className="w-3.5 h-3.5 text-amber-400 stroke-[1.75]" />
           <span>Bağlantı Kesildi</span>

@@ -1,5 +1,5 @@
-const CACHE_NAME = 'tracex-v7-analytics-summary';
-const STATIC_ASSETS = ['/icon.png', '/manifest.json'];
+const CACHE_NAME = 'tracex-v8-institutional-brand';
+const STATIC_ASSETS = ['/favicon.svg', '/icon.png', '/manifest.json'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

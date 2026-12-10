@@ -45,6 +45,17 @@ const DetailChartModal = lazy(() => {
   );
 });
 
+const CommandPaletteModal = lazy(() =>
+  import('./components/common/CommandPaletteModal').then((m) => ({
+    default: m.CommandPaletteModal,
+  }))
+);
+const TradeCalculatorModal = lazy(() =>
+  import('./components/common/TradeCalculatorModal').then((m) => ({
+    default: m.TradeCalculatorModal,
+  }))
+);
+
 import type { TabType } from './types/crypto';
 
 const TABS: TabType[] = ['home', 'markets', 'analytics', 'portfolio'];
@@ -82,6 +93,27 @@ export const App: React.FC = () => {
 
   const selectedCoinForChart = useCryptoStore((state) => state.selectedCoinForChart);
   const setAnalyticsData = useCryptoStore((state) => state.setAnalyticsData);
+  const isCommandPaletteOpen = useCryptoStore((state) => state.isCommandPaletteOpen);
+  const openCommandPalette = useCryptoStore((state) => state.openCommandPalette);
+  const closeCommandPalette = useCryptoStore((state) => state.closeCommandPalette);
+  const isCalculatorOpen = useCryptoStore((state) => state.isCalculatorOpen);
+  const calculatorSymbol = useCryptoStore((state) => state.calculatorSymbol);
+  const closeTradeCalculator = useCryptoStore((state) => state.closeTradeCalculator);
+
+  useEffect(() => {
+    const handleGlobalShortcut = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (useCryptoStore.getState().isCommandPaletteOpen) {
+          closeCommandPalette();
+        } else {
+          openCommandPalette();
+        }
+      }
+    };
+    window.addEventListener('keydown', handleGlobalShortcut);
+    return () => window.removeEventListener('keydown', handleGlobalShortcut);
+  }, [closeCommandPalette, openCommandPalette]);
 
   const handlePullRefresh = async () => {
     if (activeTab === 'analytics') {
@@ -98,7 +130,7 @@ export const App: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col lg:flex-row selection:bg-blue-100 selection:text-blue-900">
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col lg:flex-row selection:bg-blue-100 selection:text-blue-900 dark:selection:bg-blue-500/30 dark:selection:text-blue-100">
       {/* Desktop Left Sidebar (≥1024px) */}
       <Sidebar />
 
@@ -138,19 +170,35 @@ export const App: React.FC = () => {
       {selectedCoinForChart && (
         <Suspense
           fallback={
-            <div className="fixed inset-0 z-50 flex flex-col bg-slate-50 animate-pulse">
-              <div className="flex justify-between items-center px-4 py-3 bg-white border-b border-slate-200">
-                <div className="h-6 w-36 bg-slate-200/80 rounded-lg" />
-                <div className="h-8 w-8 bg-slate-200/80 rounded-lg" />
+            <div className="fixed inset-0 z-50 flex flex-col bg-slate-50 dark:bg-slate-950 animate-pulse">
+              <div className="flex justify-between items-center px-4 py-3 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800">
+                <div className="h-6 w-36 bg-slate-200/80 dark:bg-slate-800 rounded-lg" />
+                <div className="h-8 w-8 bg-slate-200/80 dark:bg-slate-800 rounded-lg" />
               </div>
               <div className="p-4 flex-1 flex flex-col gap-3">
-                <div className="h-9 w-48 bg-slate-200/80 rounded-lg" />
-                <div className="flex-1 w-full bg-white border border-slate-200 rounded-xl shadow-xs" />
+                <div className="h-9 w-48 bg-slate-200/80 dark:bg-slate-800 rounded-lg" />
+                <div className="flex-1 w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xs" />
               </div>
             </div>
           }
         >
           <DetailChartModal />
+        </Suspense>
+      )}
+
+      {/* Lazy-loaded Command Palette & Position Risk / DCA Simulator */}
+      {isCommandPaletteOpen && (
+        <Suspense fallback={null}>
+          <CommandPaletteModal isOpen onClose={closeCommandPalette} />
+        </Suspense>
+      )}
+      {isCalculatorOpen && (
+        <Suspense fallback={null}>
+          <TradeCalculatorModal
+            isOpen
+            initialSymbol={calculatorSymbol}
+            onClose={closeTradeCalculator}
+          />
         </Suspense>
       )}
 
