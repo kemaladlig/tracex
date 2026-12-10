@@ -4,8 +4,8 @@
   "description": "Mobil öncelikli kripto takip, teknik analiz ve portföy terminali",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#f4f0e6",
-  "theme_color": "#f4f0e6",
+  "background_color": "#f8fafc",
+  "theme_color": "#f8fafc",
   "orientation": "portrait",
   "icons": [
     {

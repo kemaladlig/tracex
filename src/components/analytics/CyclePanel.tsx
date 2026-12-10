@@ -30,7 +30,7 @@ const SentimentCard: FC<{ data: FearAndGreedData }> = ({ data }) => {
   const isPositive = delta >= 0;
   const sentimentPositive = data.current >= 55;
   const sentimentNegative = data.current <= 45;
-  const lineColor = sentimentPositive ? '#16a34a' : sentimentNegative ? '#dc2626' : '#d97706';
+  const lineColor = sentimentPositive ? '#10b981' : sentimentNegative ? '#ef4444' : '#f59e0b';
 
   const width = 360;
   const height = 116;
@@ -68,14 +68,18 @@ const SentimentCard: FC<{ data: FearAndGreedData }> = ({ data }) => {
 
   return (
     <AnalyticsCard
-      eyebrow="[02 // Duygu radarı]"
-      title="Korku & açgözlülük"
-      icon={<Gauge className="h-4 w-4" />}
+      eyebrow="Piyasa Duygusu"
+      title="Korku & Açgözlülük"
+      icon={<Gauge className="h-4 w-4 stroke-[1.75]" />}
       isStale={data.freshness.isStale}
       action={
         <span
-          className={`rounded border-2 border-stone-900 px-2 py-1 text-[10px] font-black shadow-hard-xs ${
-            sentimentPositive ? 'bg-emerald-200' : sentimentNegative ? 'bg-rose-200' : 'bg-amber-200'
+          className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold tabular-nums ${
+            sentimentPositive
+              ? 'bg-emerald-50 border-emerald-200/80 text-emerald-700'
+              : sentimentNegative
+              ? 'bg-rose-50 border-rose-200/80 text-rose-700'
+              : 'bg-amber-50 border-amber-200/80 text-amber-800'
           }`}
         >
           {data.current} · {data.classification}
@@ -85,33 +89,35 @@ const SentimentCard: FC<{ data: FearAndGreedData }> = ({ data }) => {
       infoContent="Aşırı korku panik alım fırsatı, aşırı açgözlülük ise düzeltme riski olarak okunur. Tek başına işlem sinyali değildir."
       className="lg:col-span-8"
     >
-      <div className="grid gap-3 sm:grid-cols-[150px_minmax(0,1fr)] sm:items-center">
-        <div className="border-b-2 border-stone-900 pb-3 sm:border-b-0 sm:border-r-2 sm:pb-0 sm:pr-4">
-          <p className="text-[9px] font-black uppercase tracking-[0.16em] text-stone-500">Bugünkü skor</p>
-          <div className="mt-1 flex items-end gap-2">
-            <span className={`text-5xl font-black leading-none ${sentimentPositive ? 'text-emerald-700' : sentimentNegative ? 'text-rose-700' : 'text-amber-700'}`}>
+      <div className="grid gap-4 sm:grid-cols-[155px_minmax(0,1fr)] sm:items-center">
+        <div className="border-b border-slate-100 pb-3.5 sm:border-b-0 sm:border-r sm:pb-0 sm:pr-4">
+          <p className="text-[11px] font-medium text-slate-500">Bugünkü skor</p>
+          <div className="mt-1 flex items-end gap-2 tabular-nums">
+            <span className={`text-4xl font-semibold leading-none ${sentimentPositive ? 'text-emerald-700' : sentimentNegative ? 'text-rose-700' : 'text-amber-700'}`}>
               {data.current}
             </span>
-            <span className="pb-1 text-[10px] font-black text-stone-400">/ 100</span>
+            <span className="pb-0.5 text-xs font-medium text-slate-400">/ 100</span>
           </div>
           <div
-            className={`mt-3 inline-flex items-center gap-1 rounded border border-stone-900 px-2 py-1 text-[9px] font-black ${
-              isPositive ? 'bg-emerald-100 text-emerald-950' : 'bg-rose-100 text-rose-950'
+            className={`mt-3 inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-semibold tabular-nums ${
+              isPositive
+                ? 'bg-emerald-50 border-emerald-200/80 text-emerald-700'
+                : 'bg-rose-50 border-rose-200/80 text-rose-700'
             }`}
           >
-            {isPositive ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
+            {isPositive ? <TrendingUp className="h-3 w-3 stroke-[2]" /> : <TrendingDown className="h-3 w-3 stroke-[2]" />}
             14G {delta >= 0 ? '+' : ''}{delta} puan
           </div>
         </div>
 
         <div className="min-w-0">
-          <div className="mb-2 flex items-center justify-between gap-2 text-[8px] font-bold uppercase text-stone-500">
+          <div className="mb-2 flex items-center justify-between gap-2 text-[11px] font-medium text-slate-500">
             <span>14 günlük duygu dalgası</span>
-            <span className="text-stone-700">
-              {hovered ? `${hovered.date} // ${hovered.value}` : `Min ${minimum} · Max ${maximum}`}
+            <span className="text-slate-700 tabular-nums">
+              {hovered ? `${hovered.date} · ${hovered.value}` : `Min ${minimum} · Max ${maximum}`}
             </span>
           </div>
-          <div className="h-32 overflow-hidden rounded border-2 border-stone-900 bg-[#faf7f0] p-1 shadow-inner sm:h-36">
+          <div className="h-32 overflow-hidden rounded-xl border border-slate-200/80 bg-slate-50/70 p-1 sm:h-36">
             <svg
               viewBox={`0 0 ${width} ${height}`}
               className="h-full w-full"
@@ -122,8 +128,8 @@ const SentimentCard: FC<{ data: FearAndGreedData }> = ({ data }) => {
             >
               <defs>
                 <linearGradient id="sentiment-area" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor={lineColor} stopOpacity="0.28" />
-                  <stop offset="100%" stopColor={lineColor} stopOpacity="0.02" />
+                  <stop offset="0%" stopColor={lineColor} stopOpacity="0.22" />
+                  <stop offset="100%" stopColor={lineColor} stopOpacity="0.01" />
                 </linearGradient>
               </defs>
               {gridValues.map((tick) => (
@@ -133,23 +139,23 @@ const SentimentCard: FC<{ data: FearAndGreedData }> = ({ data }) => {
                     x2={width - padding.right}
                     y1={getY(tick)}
                     y2={getY(tick)}
-                    stroke="#1c1917"
+                    stroke="#cbd5e1"
                     strokeWidth="0.8"
                     strokeDasharray={tick === 50 ? '4 3' : '2 4'}
-                    strokeOpacity="0.22"
+                    strokeOpacity="0.7"
                   />
-                  <text x="2" y={getY(tick) + 3} fill="#78716c" fontSize="7" fontWeight="700">
+                  <text x="2" y={getY(tick) + 3} fill="#64748b" fontSize="7.5" fontWeight="600">
                     {tick}
                   </text>
                 </g>
               ))}
               {areaPath && <path d={areaPath} fill="url(#sentiment-area)" />}
               {linePath && (
-                <path d={linePath} fill="none" stroke={lineColor} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+                <path d={linePath} fill="none" stroke={lineColor} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
               )}
               {coordinates.map(({ x, y, point }, index) => {
                 const isHovered = hovered?.date === point.date;
-                const dotColor = point.value >= 55 ? '#16a34a' : point.value <= 45 ? '#dc2626' : '#d97706';
+                const dotColor = point.value >= 55 ? '#10b981' : point.value <= 45 ? '#ef4444' : '#f59e0b';
                 return (
                   <g key={`${point.date}-${index}`}>
                     <circle
@@ -164,10 +170,10 @@ const SentimentCard: FC<{ data: FearAndGreedData }> = ({ data }) => {
                     <circle
                       cx={x}
                       cy={y}
-                      r={isHovered ? 5 : 3.2}
+                      r={isHovered ? 4.8 : 3}
                       fill={dotColor}
-                      stroke="#1c1917"
-                      strokeWidth="1.4"
+                      stroke="#ffffff"
+                      strokeWidth="1.5"
                       className="pointer-events-none transition-all"
                     />
                   </g>
@@ -178,12 +184,12 @@ const SentimentCard: FC<{ data: FearAndGreedData }> = ({ data }) => {
         </div>
       </div>
 
-      <div className="mt-3 grid grid-cols-3 gap-2">
+      <div className="mt-3.5 grid grid-cols-3 gap-2.5">
         {periods.map((period) => (
-          <div key={period.label} className="border border-stone-300 bg-stone-50 px-2 py-2 text-center">
-            <p className="text-[8px] font-black uppercase text-stone-500">{period.label}</p>
-            <p className="mt-0.5 text-base font-black text-stone-900">{period.value}</p>
-            <p className="truncate text-[8px] font-bold text-stone-500">{classifyFng(period.value)}</p>
+          <div key={period.label} className="rounded-xl border border-slate-200/80 bg-slate-50/70 px-3 py-2.5 text-center">
+            <p className="text-[11px] font-medium text-slate-500">{period.label}</p>
+            <p className="mt-0.5 text-base font-semibold text-slate-900 tabular-nums">{period.value}</p>
+            <p className="truncate text-[11px] text-slate-500">{classifyFng(period.value)}</p>
           </div>
         ))}
       </div>
@@ -195,41 +201,41 @@ const SentimentCard: FC<{ data: FearAndGreedData }> = ({ data }) => {
 
 const MvrvCard: FC<{ data: MvrvData }> = ({ data }) => {
   const status = {
-    dip: { label: 'Tarihî dip', badge: 'bg-emerald-200 text-emerald-950' },
-    fair: { label: 'Döngü ortası', badge: 'bg-amber-200 text-amber-950' },
-    heated: { label: 'Aşırı ısınma', badge: 'bg-rose-200 text-rose-950' },
+    dip: { label: 'Tarihî dip', badge: 'bg-emerald-50 border-emerald-200/80 text-emerald-700' },
+    fair: { label: 'Döngü ortası', badge: 'bg-amber-50 border-amber-200/80 text-amber-800' },
+    heated: { label: 'Aşırı ısınma', badge: 'bg-rose-50 border-rose-200/80 text-rose-700' },
   }[data.status];
   const markerPosition = Math.max(2, Math.min(98, ((data.value - 0.5) / 3.5) * 100));
 
   return (
     <AnalyticsCard
-      eyebrow="[03 // On-chain]"
-      title="MVRV döngü ısıtıcısı"
-      icon={<LineChart className="h-4 w-4" />}
+      eyebrow="Zincir Üstü Analiz"
+      title="MVRV Döngü Isıtıcısı"
+      icon={<LineChart className="h-4 w-4 stroke-[1.75]" />}
       isStale={data.freshness.isStale}
-      action={<span className={`rounded border-2 border-stone-900 px-2 py-1 text-[10px] font-black shadow-hard-xs ${status.badge}`}>{status.label}</span>}
+      action={<span className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${status.badge}`}>{status.label}</span>}
       infoTitle="MVRV oranı"
       infoContent={data.interpretation}
     >
       <div className="flex items-end justify-between gap-3">
         <div>
-          <p className="text-[9px] font-black uppercase tracking-[0.16em] text-stone-500">Piyasa / gerçekleşen değer</p>
-          <p className="mt-1 text-5xl font-black leading-none text-stone-950">{data.value.toFixed(2)}</p>
+          <p className="text-[11px] font-medium text-slate-500">Piyasa / gerçekleşen değer</p>
+          <p className="mt-1 text-4xl font-semibold leading-none text-slate-900 tabular-nums">{data.value.toFixed(2)}</p>
         </div>
-        <div className="text-right text-[8px] font-bold uppercase leading-relaxed text-stone-500">
-          <p>0.8 // Dip</p>
-          <p>1.0–3.5 // Sağlıklı</p>
-          <p>3.7+ // Tepe</p>
+        <div className="text-right text-[11px] font-medium leading-relaxed text-slate-500 tabular-nums">
+          <p>0.8 · Dip</p>
+          <p>1.0–3.5 · Sağlıklı</p>
+          <p>3.7+ · Tepe</p>
         </div>
       </div>
-      <div className="relative mt-5 h-4 overflow-visible rounded-sm border-2 border-stone-900 bg-[linear-gradient(90deg,#86efac_0%,#fde68a_48%,#fda4af_100%)] shadow-hard-xs">
+      <div className="relative mt-5 h-2.5 overflow-visible rounded-full bg-gradient-to-r from-emerald-400 via-amber-300 to-rose-400">
         <span
-          className="absolute -top-1 bottom-[-4px] w-1.5 -translate-x-1/2 bg-stone-950 shadow-md"
+          className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-slate-900 ring-2 ring-white shadow-sm"
           style={{ left: `${markerPosition}%` }}
           title={`MVRV ${data.value}`}
         />
       </div>
-      <p className="mt-4 font-sans text-xs leading-relaxed text-stone-600">{data.interpretation}</p>
+      <p className="mt-4 text-xs leading-relaxed text-slate-600">{data.interpretation}</p>
       <SourceFooter {...data.freshness} />
     </AnalyticsCard>
   );
@@ -237,43 +243,43 @@ const MvrvCard: FC<{ data: MvrvData }> = ({ data }) => {
 
 const DominanceCard: FC<{ data: MarketDominanceData }> = ({ data }) => (
   <AnalyticsCard
-    eyebrow="[04 // Pazar yapısı]"
-    title="Hakimiyet radarı"
-    icon={<PieChart className="h-4 w-4" />}
+    eyebrow="Pazar Yapısı"
+    title="Hakimiyet Radarı"
+    icon={<PieChart className="h-4 w-4 stroke-[1.75]" />}
     isStale={data.freshness.isStale}
-    action={<span className="rounded border-2 border-stone-900 bg-indigo-100 px-2 py-1 text-[10px] font-black shadow-hard-xs">BTC %{data.btcD}</span>}
+    action={<span className="rounded-full border border-indigo-200/80 bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700 tabular-nums">BTC %{data.btcD}</span>}
     infoTitle="Pazar hakimiyeti"
     infoContent={data.interpretation}
   >
     <div>
-      <div className="mb-2 flex justify-between gap-2 text-[9px] font-black">
-        <span className="text-amber-800">BTC %{data.btcD}</span>
-        <span className="text-indigo-800">ETH %{data.ethD}</span>
-        <span className="text-emerald-800">DİĞER %{data.altD}</span>
+      <div className="mb-2 flex justify-between gap-2 text-xs font-semibold tabular-nums">
+        <span className="text-amber-700">BTC %{data.btcD}</span>
+        <span className="text-indigo-700">ETH %{data.ethD}</span>
+        <span className="text-emerald-700">Diğer %{data.altD}</span>
       </div>
-      <div className="flex h-4 overflow-hidden rounded-sm border-2 border-stone-900 shadow-hard-xs">
-        <div style={{ width: `${data.btcD}%` }} className="border-r border-stone-900 bg-amber-300" />
-        <div style={{ width: `${data.ethD}%` }} className="border-r border-stone-900 bg-indigo-300" />
-        <div style={{ width: `${data.altD}%` }} className="bg-emerald-300" />
+      <div className="flex h-3 overflow-hidden rounded-full bg-slate-100 gap-0.5">
+        <div style={{ width: `${data.btcD}%` }} className="bg-amber-500 first:rounded-l-full" />
+        <div style={{ width: `${data.ethD}%` }} className="bg-indigo-500" />
+        <div style={{ width: `${data.altD}%` }} className="bg-emerald-500 last:rounded-r-full" />
       </div>
     </div>
 
-    <div className="mt-4 grid grid-cols-2 gap-2">
-      <div className="border border-stone-300 bg-stone-50 p-2.5">
-        <p className="text-[8px] font-black uppercase text-stone-500">Toplam değer</p>
-        <p className="mt-1 text-lg font-black text-stone-950">${data.totalMarketCapUsd}T</p>
-        <p className={`text-[9px] font-black ${data.mcapChange24h >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
+    <div className="mt-4 grid grid-cols-2 gap-2.5 tabular-nums">
+      <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3">
+        <p className="text-[11px] font-medium text-slate-500">Toplam değer</p>
+        <p className="mt-1 text-lg font-semibold text-slate-900">${data.totalMarketCapUsd}T</p>
+        <p className={`text-xs font-semibold ${data.mcapChange24h >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
           24S {data.mcapChange24h >= 0 ? '+' : ''}{data.mcapChange24h}%
         </p>
       </div>
-      <div className="border border-stone-300 bg-stone-50 p-2.5">
-        <p className="text-[8px] font-black uppercase text-stone-500">24S hacim</p>
-        <p className="mt-1 text-lg font-black text-stone-950">${data.totalVolume24hUsd}B</p>
-        <p className="text-[9px] font-bold text-stone-500">Tüm borsalar</p>
+      <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3">
+        <p className="text-[11px] font-medium text-slate-500">24S hacim</p>
+        <p className="mt-1 text-lg font-semibold text-slate-900">${data.totalVolume24hUsd}B</p>
+        <p className="text-xs text-slate-500">Tüm borsalar</p>
       </div>
     </div>
-    <p className="mt-3 font-sans text-[11px] leading-relaxed text-stone-600">
-      “Diğerleri” stablecoin’leri de içerir; tek başına altcoin sezonu sinyali değildir.
+    <p className="mt-3 text-xs leading-relaxed text-slate-500">
+      &ldquo;Diğerleri&rdquo; stablecoin&apos;leri de içerir; tek başına altcoin sezonu sinyali değildir.
     </p>
     <SourceFooter {...data.freshness} />
   </AnalyticsCard>

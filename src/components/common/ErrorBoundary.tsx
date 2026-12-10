@@ -30,12 +30,10 @@ export class ErrorBoundary extends Component<Props, State> {
 
   private handleClearAndReset = async () => {
     try {
-      // Clear service worker caches
       if ('caches' in window) {
         const cacheKeys = await window.caches.keys();
         await Promise.all(cacheKeys.map((key) => window.caches.delete(key)));
       }
-      // Unregister service workers
       if ('serviceWorker' in navigator) {
         const registrations = await navigator.serviceWorker.getRegistrations();
         await Promise.all(registrations.map((r) => r.unregister()));
@@ -49,44 +47,45 @@ export class ErrorBoundary extends Component<Props, State> {
   public render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-[#f4f0e6] text-stone-900 flex flex-col items-center justify-center p-4 font-mono">
-          <div className="w-full max-w-md bg-white border-2 border-stone-900 rounded-lg p-6 shadow-hard text-center">
-            {/* Stamp */}
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-rose-100 border border-stone-900 rounded shadow-hard-xs mb-4">
-              <AlertTriangle className="w-4 h-4 text-rose-600 stroke-2.5" />
-              <span className="text-[11px] font-black tracking-wider text-stone-900 uppercase">
-                SİSTEM // KURTARMA MODU
+        <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col items-center justify-center p-4">
+          <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl p-6 shadow-sm text-center">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-rose-50 border border-rose-200/80 rounded-full mb-4">
+              <AlertTriangle className="w-3.5 h-3.5 text-rose-600 stroke-[1.75]" />
+              <span className="text-xs font-semibold text-rose-700">
+                Sistem Kurtarma Modu
               </span>
             </div>
 
-            <h1 className="text-base font-black text-stone-900 mb-2 uppercase tracking-tight">
+            <h1 className="text-lg font-semibold text-slate-900 mb-2 tracking-tight text-balance">
               Arayüz Yüklenirken Bir Hata Oluştu
             </h1>
 
-            <p className="text-xs text-stone-600 font-sans font-medium mb-4 leading-relaxed">
+            <p className="text-xs text-slate-600 mb-4 leading-relaxed">
               Önbellekte eski sürüm dosyaları kalmış veya geçici bir veri uyumsuzluğu yaşanmış olabilir. Portföy verileriniz yerel depolamada güvendedir.
             </p>
 
             {this.state.error && (
-              <div className="p-2.5 bg-stone-100 border border-stone-900 rounded text-left mb-5 overflow-x-auto text-[10px] text-stone-800 font-mono">
+              <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg text-left mb-5 overflow-x-auto text-xs text-slate-700 font-mono">
                 {this.state.error.message || 'Bilinmeyen çalışma zamanı hatası.'}
               </div>
             )}
 
             <div className="flex flex-col sm:flex-row gap-2.5">
               <button
+                type="button"
                 onClick={this.handleReload}
-                className="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-4 bg-amber-300 hover:bg-amber-400 border-2 border-stone-900 rounded-md shadow-hard-sm font-black text-xs btn-hard cursor-pointer"
+                className="flex-1 min-h-11 flex items-center justify-center gap-1.5 py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white rounded-lg shadow-xs font-semibold text-xs transition-colors cursor-pointer active:scale-[0.98]"
               >
-                <RefreshCw className="w-3.5 h-3.5 stroke-2.5" />
+                <RefreshCw className="w-3.5 h-3.5 stroke-[1.75]" />
                 <span>Yeniden Başlat</span>
               </button>
 
               <button
+                type="button"
                 onClick={this.handleClearAndReset}
-                className="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-4 bg-stone-100 hover:bg-stone-200 border-2 border-stone-900 rounded-md shadow-hard-sm font-bold text-xs btn-hard cursor-pointer text-stone-800"
+                className="flex-1 min-h-11 flex items-center justify-center gap-1.5 py-2.5 px-4 bg-white hover:bg-slate-50 border border-slate-300 rounded-lg shadow-2xs font-semibold text-xs transition-colors cursor-pointer text-slate-700 active:scale-[0.98]"
               >
-                <Trash2 className="w-3.5 h-3.5 stroke-2.5" />
+                <Trash2 className="w-3.5 h-3.5 stroke-[1.75]" />
                 <span>Önbelleği Temizle</span>
               </button>
             </div>

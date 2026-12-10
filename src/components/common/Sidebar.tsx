@@ -25,32 +25,32 @@ export const Sidebar: React.FC = () => {
 
   const statusText =
     connectionStatus === 'connected'
-      ? 'CANLI AKIŞ'
+      ? 'Canlı akış'
       : connectionStatus === 'connecting'
-      ? 'BAĞLANIYOR'
-      : 'ÇEVRİMDIŞI';
+      ? 'Bağlanıyor'
+      : 'Çevrimdışı';
 
   return (
-    <aside className="hidden lg:flex fixed left-0 top-0 z-40 h-screen w-56 flex-col bg-[#faf8f5] border-r-2 border-stone-900 font-mono select-text">
-      {/* Brand Stamp */}
-      <div className="px-4 py-4 border-b-2 border-stone-900">
+    <aside className="hidden lg:flex fixed left-0 top-0 z-40 h-screen w-60 flex-col bg-white border-r border-slate-200">
+      {/* Brand Header */}
+      <div className="px-5 py-4 border-b border-slate-100">
         <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-md bg-stone-900 text-amber-300 border-2 border-stone-900 flex items-center justify-center font-black text-sm shadow-hard-sm tracking-tighter shrink-0">
+          <div className="w-9 h-9 rounded-lg bg-slate-900 text-white flex items-center justify-center font-bold text-xs tracking-tight shadow-xs shrink-0">
             TX
           </div>
           <div>
-            <div className="font-extrabold text-stone-900 tracking-tight text-base leading-none">
-              TRACEX
+            <div className="font-semibold text-slate-900 tracking-tight text-base leading-none">
+              TraceX
             </div>
-            <p className="text-[9px] text-stone-600 font-bold uppercase tracking-widest mt-0.5">
-              Terminal
+            <p className="text-[11px] text-slate-500 font-medium mt-1">
+              Piyasa & Portföy
             </p>
           </div>
         </div>
       </div>
 
       {/* Nav Items */}
-      <nav className="flex-1 flex flex-col gap-1.5 p-3 overflow-y-auto">
+      <nav aria-label="Ana gezinme" className="flex-1 flex flex-col gap-1 p-3 overflow-y-auto">
         {NAV_ITEMS.map((item) => {
           const isActive = activeTab === item.id;
           const Icon = item.icon;
@@ -64,13 +64,13 @@ export const Sidebar: React.FC = () => {
                 triggerHaptic('light');
                 setActiveTab(item.id);
               }}
-              className={`flex items-center gap-2.5 w-full px-3 py-2.5 rounded-md border-2 text-xs font-black tracking-wider transition-all cursor-pointer ${
+              className={`flex items-center gap-3 w-full min-h-11 px-3 py-2 rounded-lg text-sm transition-colors cursor-pointer ${
                 isActive
-                  ? 'bg-amber-300 text-stone-900 border-stone-900 shadow-hard-sm'
-                  : 'bg-white/80 text-stone-600 border-transparent hover:border-stone-900/30 hover:text-stone-900'
+                  ? 'bg-blue-50 text-blue-700 font-semibold'
+                  : 'text-slate-600 font-medium hover:bg-slate-50 hover:text-slate-900'
               }`}
             >
-              <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'stroke-2.5' : 'stroke-2'}`} />
+              <Icon className="w-4.5 h-4.5 shrink-0 stroke-[1.75]" />
               <span>{item.label}</span>
             </button>
           );
@@ -78,47 +78,49 @@ export const Sidebar: React.FC = () => {
       </nav>
 
       {/* Live Mini Widget: BTC + Fear & Greed */}
-      <div className="mx-3 mb-3 p-2.5 bg-white border-2 border-stone-900 rounded-md shadow-hard-sm">
-        <div className="flex items-center justify-between gap-1.5 mb-1">
-          <span className="text-[9px] font-black uppercase tracking-widest text-stone-500">
-            BTC/USDT
+      <div className="mx-3 mb-3 p-3.5 bg-slate-50 border border-slate-200/80 rounded-xl">
+        <div className="flex items-center justify-between gap-1.5 mb-1.5">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            BTC / USDT
           </span>
           {btcTicker && (
             <span
-              className={`text-[9px] font-black px-1 py-px rounded border border-stone-900 ${
+              className={`text-[11px] font-semibold px-1.5 py-0.5 rounded-md tabular-nums ${
                 btcTicker.changePercent24h >= 0
-                  ? 'bg-emerald-200 text-emerald-950'
-                  : 'bg-rose-200 text-rose-950'
+                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200/80'
+                  : 'bg-rose-50 text-rose-700 border border-rose-200/80'
               }`}
             >
               {formatPercentage(btcTicker.changePercent24h)}
             </span>
           )}
         </div>
-        <div className="text-lg font-black text-stone-900 tabular-nums leading-none tracking-tight">
+        <div className="text-lg font-semibold text-slate-900 tabular-nums leading-none tracking-tight">
           {btcTicker ? formatCurrency(btcTicker.price, 'USD', 1) : '—'}
         </div>
-        <div className="flex items-center justify-between mt-2 pt-1.5 border-t border-dashed border-stone-300 text-[9px] font-black uppercase tracking-wider text-stone-500">
+        <div className="flex items-center justify-between mt-2.5 pt-2 border-t border-slate-200/70 text-[11px] font-medium text-slate-500">
           <span>Korku & Açgözlülük</span>
-          <span className="text-stone-900" title={fng?.classification ?? undefined}>
+          <span className="font-semibold text-slate-900 tabular-nums" title={fng?.classification ?? undefined}>
             {fng ? fng.value : '—'}
           </span>
         </div>
       </div>
 
       {/* Status Footer */}
-      <div className="px-4 py-3 border-t-2 border-stone-900 flex items-center gap-2 text-[9px] font-black uppercase tracking-widest text-stone-500">
+      <div className="px-4 py-3 border-t border-slate-100 flex items-center gap-2 text-xs font-medium text-slate-600">
         <span
-          className={`w-2 h-2 rounded-full border border-stone-900 shrink-0 ${
+          className={`w-2 h-2 rounded-full shrink-0 ${
             connectionStatus === 'connected'
-              ? 'bg-emerald-500 animate-livePulse'
+              ? 'bg-emerald-500 ring-2 ring-emerald-500/20 animate-livePulse'
               : connectionStatus === 'connecting'
-              ? 'bg-amber-400 animate-livePulse'
-              : 'bg-rose-500'
+              ? 'bg-amber-500 ring-2 ring-amber-500/20 animate-livePulse'
+              : 'bg-rose-500 ring-2 ring-rose-500/20'
           }`}
         />
         <span>{statusText}</span>
-        <span className="ml-auto text-stone-400">[1-4]</span>
+        <span className="ml-auto bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded text-[11px] font-medium tabular-nums">
+          1–4
+        </span>
       </div>
     </aside>
   );

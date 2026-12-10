@@ -16,13 +16,13 @@ import { triggerHaptic } from '../../utils/haptics';
 type SortOption = 'default' | 'gainers' | 'losers' | 'volume' | 'name';
 
 const CATEGORY_TABS: { id: MarketCategory; label: string; hasStar?: boolean }[] = [
-  { id: 'favorites', label: 'FAVORİLER', hasStar: true },
-  { id: 'all', label: 'TÜMÜ' },
-  { id: 'l1', label: 'LAYER 1' },
-  { id: 'l2', label: 'LAYER 2' },
-  { id: 'meme', label: 'MEME' },
-  { id: 'ai', label: 'YAPAY ZEKA' },
-  { id: 'defi', label: 'DEFI' },
+  { id: 'favorites', label: 'Favoriler', hasStar: true },
+  { id: 'all', label: 'Tümü' },
+  { id: 'l1', label: 'Layer 1' },
+  { id: 'l2', label: 'Layer 2' },
+  { id: 'meme', label: 'Meme' },
+  { id: 'ai', label: 'Yapay Zeka' },
+  { id: 'defi', label: 'DeFi' },
 ];
 
 const SORT_OPTIONS: { id: SortOption; label: string }[] = [
@@ -279,18 +279,19 @@ export const MarketList: React.FC<MarketListProps> = ({ refreshNonce = 0 }) => {
   const activeSortLabel = SORT_OPTIONS.find((o) => o.id === sortBy)?.label ?? 'Varsayılan';
 
   return (
-    <div className="flex flex-col pb-28 lg:pb-10 px-4 md:px-6 w-full font-mono animate-tabEnter">
+    <div className="flex flex-col pb-28 lg:pb-10 px-4 md:px-6 w-full animate-tabEnter">
       {/* 24h Top Gainers & Losers Banner (collapsible) */}
-      <div className="my-2">
+      <div className="my-3">
         <button
+          type="button"
           onClick={toggleTrends}
           aria-expanded={!isTrendsCollapsed}
-          className="flex items-center gap-1 text-[10px] font-mono font-bold text-stone-500 hover:text-stone-900 uppercase tracking-wider px-1 py-1 cursor-pointer"
+          className="flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 px-1 py-1 cursor-pointer transition-colors"
         >
           {isTrendsCollapsed ? (
-            <ChevronDown className="w-3.5 h-3.5" />
+            <ChevronDown className="w-4 h-4 stroke-[1.75]" />
           ) : (
-            <ChevronUp className="w-3.5 h-3.5" />
+            <ChevronUp className="w-4 h-4 stroke-[1.75]" />
           )}
           <span>24S Piyasa Bülteni</span>
         </button>
@@ -298,49 +299,54 @@ export const MarketList: React.FC<MarketListProps> = ({ refreshNonce = 0 }) => {
       </div>
 
       {/* Sticky slim toolbar: search + sort menu + add */}
-      <div className="sticky top-0 z-10 -mx-4 px-4 py-2 bg-[#f4f0e6]/95 backdrop-blur-sm">
+      <div className="sticky top-0 z-10 -mx-4 px-4 py-2.5 bg-slate-50/90 backdrop-blur-md">
         <div className="flex items-center gap-2">
           <div className="relative flex-1 flex items-center">
-            <Search className="absolute left-3 w-4 h-4 text-stone-500 pointer-events-none" />
+            <Search className="absolute left-3.5 w-4 h-4 text-slate-400 pointer-events-none" />
             <input
               type="text"
-              placeholder="Tüm piyasada coin veya sembol ara..."
+              placeholder="Sembol ara..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               aria-label="Coin ara"
-              className="w-full h-11 pl-9 pr-3 py-2 bg-white border-2 border-stone-900 rounded-md text-stone-900 text-xs font-mono placeholder-stone-400 shadow-hard-sm focus:outline-none focus:bg-stone-50"
+              className="w-full min-h-11 pl-10 pr-16 py-2 bg-white border border-slate-300 rounded-xl text-slate-900 text-sm placeholder-slate-400 shadow-2xs focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15"
             />
             {searchQuery && (
               <button
+                type="button"
                 onClick={() => setSearchQuery('')}
-                className="absolute right-2.5 text-[10px] bg-stone-200 hover:bg-stone-300 text-stone-700 font-bold px-1.5 py-0.5 rounded cursor-pointer"
+                className="absolute right-2.5 text-[11px] bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium px-2 py-1 rounded-md cursor-pointer transition-colors"
               >
-                TEMİZLE
+                Temizle
               </button>
             )}
           </div>
           <div ref={sortMenuRef} className="relative shrink-0">
             <button
+              type="button"
               onClick={() => setIsSortMenuOpen((v) => !v)}
               aria-haspopup="listbox"
               aria-expanded={isSortMenuOpen}
               title={`Sıralama: ${activeSortLabel}`}
-              className={`flex items-center gap-1 h-11 px-2.5 bg-white border-2 border-stone-900 text-stone-900 text-[11px] font-mono font-bold rounded-md shadow-hard-sm btn-hard cursor-pointer ${
-                sortBy !== 'default' ? 'bg-amber-200' : ''
+              className={`flex items-center gap-1.5 min-h-11 px-3 border text-xs font-semibold rounded-xl shadow-2xs transition-colors cursor-pointer active:scale-[0.98] ${
+                sortBy !== 'default'
+                  ? 'bg-blue-50 border-blue-200 text-blue-700'
+                  : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
               }`}
             >
-              <ArrowUpDown className="w-4 h-4 stroke-2.5" />
-              <span className="hidden min-[380px]:inline max-w-20 truncate">{activeSortLabel}</span>
+              <ArrowUpDown className="w-4 h-4 stroke-[1.75]" />
+              <span className="hidden min-[440px]:inline max-w-24 truncate">{activeSortLabel}</span>
             </button>
             {isSortMenuOpen && (
               <div
                 role="listbox"
                 aria-label="Sıralama seç"
-                className="absolute right-0 mt-1.5 w-44 bg-white border-2 border-stone-900 rounded-md shadow-hard overflow-hidden z-20 animate-popIn"
+                className="absolute right-0 mt-1.5 w-48 bg-white border border-slate-200 rounded-xl shadow-lg overflow-hidden z-20 animate-popIn divide-y divide-slate-100"
               >
                 {SORT_OPTIONS.map((item) => (
                   <button
                     key={item.id}
+                    type="button"
                     role="option"
                     aria-selected={sortBy === item.id}
                     onClick={() => {
@@ -348,53 +354,55 @@ export const MarketList: React.FC<MarketListProps> = ({ refreshNonce = 0 }) => {
                       setSortBy(item.id);
                       setIsSortMenuOpen(false);
                     }}
-                    className={`flex items-center justify-between w-full px-3 h-11 text-xs font-mono font-bold cursor-pointer transition-colors ${
+                    className={`flex items-center justify-between w-full px-3.5 min-h-11 text-xs cursor-pointer transition-colors ${
                       sortBy === item.id
-                        ? 'bg-amber-200 text-stone-950'
-                        : 'text-stone-700 hover:bg-stone-100'
+                        ? 'bg-blue-50 text-blue-700 font-semibold'
+                        : 'text-slate-700 font-medium hover:bg-slate-50'
                     }`}
                   >
                     <span>{item.label}</span>
-                    {sortBy === item.id && <Check className="w-4 h-4 stroke-3" />}
+                    {sortBy === item.id && <Check className="w-4 h-4 stroke-[2]" />}
                   </button>
                 ))}
               </div>
             )}
           </div>
           <button
+            type="button"
             onClick={() => setIsAddModalOpen(true)}
             aria-label="Coin ekle"
-            className="flex items-center justify-center gap-1 h-11 min-w-11 px-2.5 bg-amber-300 hover:bg-amber-400 border-2 border-stone-900 text-stone-900 text-xs font-mono font-bold rounded-md shadow-hard-sm btn-hard cursor-pointer shrink-0"
+            className="flex items-center justify-center gap-1.5 min-h-11 min-w-11 px-3.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-xl shadow-xs transition-colors cursor-pointer shrink-0 active:scale-[0.98]"
           >
-            <Plus className="w-4 h-4 stroke-3" />
-            <span className="hidden min-[380px]:inline">Ekle</span>
+            <Plus className="w-4 h-4 stroke-[2]" />
+            <span className="hidden min-[440px]:inline">Ekle</span>
           </button>
         </div>
 
         {/* Category Pills Bar (Favorites, All, L1, L2, Meme, AI, DeFi) */}
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-2 font-mono text-[11px] md:flex-wrap md:overflow-visible">
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-2.5 text-xs md:flex-wrap md:overflow-visible">
           {CATEGORY_TABS.map((item) => {
             const isActive = category === item.id;
             return (
               <button
                 key={item.id}
+                type="button"
                 onClick={() => {
                   triggerHaptic('light');
                   setCategory(item.id);
                 }}
                 aria-pressed={isActive}
-                className={`flex items-center gap-1.5 px-2.5 h-9 rounded-md font-bold whitespace-nowrap border-2 cursor-pointer transition-all shrink-0 ${
+                className={`flex items-center gap-1.5 px-3 min-h-9 py-1.5 rounded-lg whitespace-nowrap border cursor-pointer transition-colors shrink-0 ${
                   isActive
-                    ? 'bg-stone-900 text-amber-300 border-stone-900 shadow-hard-xs'
-                    : 'bg-white text-stone-700 border-stone-900/30 hover:bg-stone-100'
+                    ? 'bg-slate-900 text-white border-slate-900 font-semibold shadow-2xs'
+                    : 'bg-white text-slate-600 border-slate-200 font-medium hover:bg-slate-100 hover:text-slate-900'
                 }`}
               >
                 {item.hasStar && (
                   <Star
                     className={`w-3.5 h-3.5 ${
                       isActive
-                        ? 'fill-amber-300 stroke-amber-300'
-                        : 'fill-amber-400 stroke-stone-600 stroke-1.5'
+                        ? 'fill-amber-400 text-amber-400'
+                        : 'fill-amber-400 text-amber-400'
                     }`}
                   />
                 )}
@@ -406,22 +414,22 @@ export const MarketList: React.FC<MarketListProps> = ({ refreshNonce = 0 }) => {
       </div>
 
       {/* List count line */}
-      <div className="flex items-center gap-1.5 px-1 pt-1 pb-2 text-xs font-mono font-black text-stone-900 uppercase tracking-wider">
+      <div className="flex items-center gap-2 px-1 pt-1 pb-2.5 text-xs font-semibold text-slate-700">
         {searchQuery.trim() ? (
           <>
-            <Search className="w-3.5 h-3.5 text-amber-600" />
-            <span className="tabular-nums">Arama Sonuçları • {displaySymbols.length}</span>
+            <Search className="w-3.5 h-3.5 text-blue-600 stroke-[1.75]" />
+            <span className="tabular-nums">Arama Sonuçları · {displaySymbols.length}</span>
           </>
         ) : category === 'favorites' ? (
           <>
-            <BookmarkCheck className="w-3.5 h-3.5" />
-            <span className="tabular-nums">Favorilerim • {displaySymbols.length}</span>
+            <BookmarkCheck className="w-3.5 h-3.5 text-blue-600 stroke-[1.75]" />
+            <span className="tabular-nums">Favorilerim · {displaySymbols.length}</span>
           </>
         ) : (
           <>
-            <Compass className="w-3.5 h-3.5 text-amber-600" />
+            <Compass className="w-3.5 h-3.5 text-blue-600 stroke-[1.75]" />
             <span className="tabular-nums">
-              {currentTabInfo?.label} • {displaySymbols.length}
+              {currentTabInfo?.label} · {displaySymbols.length}
             </span>
           </>
         )}
@@ -429,15 +437,15 @@ export const MarketList: React.FC<MarketListProps> = ({ refreshNonce = 0 }) => {
 
       {/* Loading indicator for category switch */}
       {isLoadingCategory && displaySymbols.length === 0 && (
-        <div className="p-8 text-center bg-white border-2 border-stone-900 rounded-lg shadow-hard-sm my-2">
-          <div className="w-6 h-6 border-2 border-stone-900 border-t-amber-400 rounded-full animate-spin mx-auto mb-2" />
-          <p className="text-xs font-bold text-stone-700">Piyasa verileri yükleniyor...</p>
+        <div className="p-8 text-center bg-white border border-slate-200 rounded-2xl shadow-xs my-2">
+          <div className="w-6 h-6 border-2 border-slate-200 border-t-blue-600 rounded-full animate-spin mx-auto mb-2.5" />
+          <p className="text-xs font-medium text-slate-600">Piyasa verileri yükleniyor...</p>
         </div>
       )}
 
       {/* Market Items List */}
       {displaySymbols.length > 0 ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-2 md:gap-3 content-start">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-2.5 md:gap-3 content-start">
           {displaySymbols.map((symbol, idx) => (
             <MarketItem
               key={symbol}
@@ -457,33 +465,37 @@ export const MarketList: React.FC<MarketListProps> = ({ refreshNonce = 0 }) => {
         </div>
       ) : (
         !isLoadingCategory && (
-          <div className="text-center py-10 px-4 rounded-lg bg-white border-2 border-dashed border-stone-900/60 shadow-hard-sm my-3 font-mono">
+          <div className="text-center py-12 px-4 rounded-2xl bg-white border border-slate-200 shadow-xs my-3">
             {category === 'favorites' ? (
               <>
-                <Star className="w-8 h-8 mx-auto text-amber-400 stroke-stone-900 mb-2 stroke-1.5" />
-                <p className="text-stone-900 text-xs font-black uppercase mb-1">
+                <div className="w-12 h-12 rounded-xl bg-amber-50 border border-amber-200/70 flex items-center justify-center mx-auto mb-3">
+                  <Star className="w-6 h-6 text-amber-500 fill-amber-400" />
+                </div>
+                <p className="text-slate-900 text-sm font-semibold mb-1">
                   Henüz favori coin eklenmedi
                 </p>
-                <p className="text-stone-500 text-[11px] max-w-xs mx-auto mb-4 font-sans font-medium">
-                  <strong>TÜMÜ</strong> veya diğer kategorilerden beğendiğiniz coinlerin yanındaki yıldıza dokunarak buraya anında ekleyebilirsiniz.
+                <p className="text-slate-500 text-xs max-w-xs mx-auto mb-5 leading-relaxed">
+                  <strong>Tümü</strong> veya diğer kategorilerden beğendiğiniz coinlerin yanındaki yıldıza dokunarak buraya anında ekleyebilirsiniz.
                 </p>
                 <button
+                  type="button"
                   onClick={() => setCategory('all')}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-amber-300 border-2 border-stone-900 text-stone-900 text-xs font-bold rounded-md shadow-hard-sm btn-hard cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg shadow-xs transition-colors cursor-pointer"
                 >
-                  <Compass className="w-4 h-4" /> Tüm Piyasayı Keşfet
+                  <Compass className="w-4 h-4 stroke-[1.75]" /> Tüm Piyasayı Keşfet
                 </button>
               </>
             ) : (
               <>
-                <p className="text-stone-700 text-xs font-bold mb-3">
+                <p className="text-slate-600 text-xs font-medium mb-4">
                   Seçili filtre veya arama ile eşleşen coin bulunamadı.
                 </p>
                 <button
+                  type="button"
                   onClick={() => setIsAddModalOpen(true)}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-amber-300 border-2 border-stone-900 text-stone-900 text-xs font-bold rounded-md shadow-hard-sm btn-hard cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg shadow-xs transition-colors cursor-pointer"
                 >
-                  <Plus className="w-4 h-4 stroke-3" /> Coin Ekle
+                  <Plus className="w-4 h-4 stroke-[2]" /> Coin Ekle
                 </button>
               </>
             )}

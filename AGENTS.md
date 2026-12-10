@@ -90,24 +90,25 @@ src/
 
 ---
 
-## 3. Design System: "Craft Paper & Thick Ink"
+## 3. Design System: "TraceX Institutional"
 
-All UI elements must strictly adhere to the brutalist Craft Paper aesthetic:
+All UI elements must strictly adhere to the corporate fintech TraceX Institutional design system:
 
 1. **Color Tokens:**
-   - Background Canvas: `#f4f0e6` (Warm paper)
-   - Cards / Modals: `#ffffff` or `#faf7f0`
-   - Dark Stamps / Headers: `#1c1917` (Deep charcoal ink)
-   - Accent Primary: `#f59e0b` / `#fbbf24` (Amber gold)
-   - Profit / Loss: `#16a34a` / `#bbf7d0` (Emerald) and `#dc2626` / `#fecdd3` (Rose)
+   - Background Canvas: `#f8fafc` (`bg-slate-50`)
+   - Primary Surfaces (Cards / Modals / Sidebar / Header): `#ffffff` (`bg-white`)
+   - Secondary Inset Surfaces: `#f1f5f9` (`bg-slate-100`) / `#f8fafc` (`bg-slate-50`)
+   - Executive Dark Accent Surfaces: `#0f172a` (`bg-slate-900`)
+   - Brand Accent Primary: `#2563eb` (`bg-blue-600`, focus ring `#2563eb`, active nav `bg-blue-50 text-blue-700`)
+   - Profit / Loss: `#10b981` / `bg-emerald-50 text-emerald-700` and `#ef4444` / `bg-rose-50 text-rose-700`
 2. **Borders & Shadows:**
-   - 2px thick ink borders: `border-2 border-stone-900`
-   - Hard offset drop shadows: `shadow-hard` (`box-shadow: 3px 3px 0px #1c1917`) and `shadow-hard-sm` (`box-shadow: 2px 2px 0px #1c1917`)
-   - Tactile button presses: `btn-hard` (`active:translate-x-[2px] active:translate-y-[2px] active:shadow-none`)
+   - Hairline 1px borders: `border-slate-200` (`#e2e8f0`) on cards/dividers and `border-slate-300` (`#cbd5e1`) on inputs/controls
+   - Soft diffused elevation: `shadow-2xs`, `shadow-xs`, `shadow-sm`, `shadow-lg`, `shadow-2xl` (no hard offset shadows)
+   - Tactile micro-feedback: `transition-colors`, `active:scale-[0.98]`
 3. **Typography & Icons:**
-   - Monospaced technical typography: `font-mono uppercase font-black`
-   - Technical notation: `[BRACKETS]`, `// SLASH DIVIDERS`, status dots (`w-2 h-2 rounded-full`)
-   - **NO CHEAP EMOJIS:** Never use cartoon emojis (`🔥`, `⚡`, `🐸`, `🤖`, `🏆`). Always use clean Lucide SVG icons with `stroke-[2.5]`.
+   - Clean sans-serif UI typography: `Inter` (`--font-sans`) with `tabular-nums` on all prices, balances, volumes, and percentages (`JetBrains Mono` reserved for code/technical values)
+   - Sentence/Title case headings with `text-wrap: balance`; no `[BRACKETS]`, `//` slash dividers, or Unicode `➔` arrows
+   - **NO CHEAP EMOJIS:** Never use cartoon emojis (`🔥`, `⚡`, `🐸`, `🤖`, `🏆`). Always use clean Lucide SVG icons with `stroke-[1.75]` or `stroke-[2]`.
 4. **Shared Terminal UI:** page headers, card frames, metric tiles, segmented tabs and status banners use `components/common/TerminalPrimitives.tsx`; page-specific styling belongs in the owning feature.
 
 ---

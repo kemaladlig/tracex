@@ -17,13 +17,13 @@ export const OfflineBanner: React.FC = () => {
 
   if (!isOnline) {
     return (
-      <div className="w-full bg-stone-900 text-amber-300 border-b-2 border-stone-900 px-3 py-1.5 font-mono text-[11px] flex items-center justify-between shadow-hard-sm animate-in slide-in-from-top duration-200">
-        <div className="flex items-center gap-1.5 font-bold">
-          <WifiOff className="w-3.5 h-3.5 text-amber-400" />
-          <span>[AĞ ÇEVRİMDIŞI]</span>
+      <div role="status" className="w-full bg-slate-900 text-slate-100 border-b border-slate-800 px-4 py-2 text-xs flex items-center justify-between gap-2 animate-feedback">
+        <div className="flex items-center gap-2 font-semibold">
+          <WifiOff className="w-3.5 h-3.5 text-amber-400 stroke-[1.75]" />
+          <span>Bağlantı Kesildi</span>
         </div>
-        <span className="text-[10px] text-stone-300">
-          Önbellekteki son fiyatlar aktif
+        <span className="text-[11px] text-slate-300">
+          Önbellekteki son fiyatlar gösteriliyor
         </span>
       </div>
     );
@@ -31,13 +31,13 @@ export const OfflineBanner: React.FC = () => {
 
   if (showRestored) {
     return (
-      <div className="w-full bg-emerald-700 text-white border-b-2 border-stone-900 px-3 py-1.5 font-mono text-[11px] flex items-center justify-between shadow-hard-sm animate-in slide-in-from-top duration-200">
-        <div className="flex items-center gap-1.5 font-bold">
-          <Wifi className="w-3.5 h-3.5 text-emerald-200" />
-          <span>[BAĞLANTI YENİLENDİ]</span>
+      <div role="status" className="w-full bg-emerald-600 text-white px-4 py-2 text-xs flex items-center justify-between gap-2 animate-feedback">
+        <div className="flex items-center gap-2 font-semibold">
+          <Wifi className="w-3.5 h-3.5 text-emerald-100 stroke-[1.75]" />
+          <span>Bağlantı Yenilendi</span>
         </div>
-        <span className="text-[10px] text-emerald-100">
-          Canlı akış senkronize edildi
+        <span className="text-[11px] text-emerald-50">
+          Canlı veri akışı senkronize edildi
         </span>
       </div>
     );

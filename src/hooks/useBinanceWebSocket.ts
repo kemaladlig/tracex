@@ -5,6 +5,7 @@ import type { TickerData } from '../types/crypto';
 export const useBinanceWebSocket = () => {
   const watchlist = useCryptoStore((state) => state.watchlist);
   const portfolio = useCryptoStore((state) => state.portfolio);
+  const priceAlerts = useCryptoStore((state) => state.priceAlerts);
   const activeMarketSymbols = useCryptoStore((state) => state.activeMarketSymbols);
   const selectedCoinForChart = useCryptoStore((state) => state.selectedCoinForChart);
   const updateTickersBatch = useCryptoStore((state) => state.updateTickersBatch);
@@ -25,6 +26,7 @@ export const useBinanceWebSocket = () => {
       ...(selectedCoinForChart ? [selectedCoinForChart] : []),
       ...watchlist,
       ...portfolio.map((position) => position.symbol),
+      ...priceAlerts.filter((alert) => !alert.triggeredAt).map((alert) => alert.symbol),
       ...activeMarketSymbols,
     ])
   )

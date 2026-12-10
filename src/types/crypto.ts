@@ -45,6 +45,16 @@ export interface PortfolioBackupData {
   groups: PortfolioGroup[];
   activeGroupId: string;
   watchlist: string[];
+  priceAlerts?: PriceAlert[];
+}
+
+export interface PriceAlert {
+  id: string;
+  symbol: string;
+  targetPrice: number;
+  condition: 'above' | 'below';
+  createdAt: number;
+  triggeredAt?: number;
 }
 
 export interface SellTransaction {

@@ -183,6 +183,66 @@ export const fetchFearGreed = async (): Promise<FearGreedSnapshot | null> => {
   }
 };
 
+export interface FundingQuickSnapshot {
+  ratePercent: number;
+  status: 'bullish' | 'neutral' | 'overheated' | 'bearish';
+  label: string;
+}
+
+const FUNDING_QUICK_KEY = 'tracex_funding_quick';
+const FUNDING_QUICK_TTL_MS = 5 * 60 * 1000;
+
+export const classifyFundingQuick = (ratePercent: number): Pick<FundingQuickSnapshot, 'status' | 'label'> => {
+  if (ratePercent > 0.02) return { status: 'overheated', label: 'AŞIRI' };
+  if (ratePercent < 0) return { status: 'bearish', label: 'AYI' };
+  if (ratePercent >= 0.005) return { status: 'bullish', label: 'BOĞA' };
+  return { status: 'neutral', label: 'NÖTR' };
+};
+
+/**
+ * Lightweight Binance BTCUSDT funding rate snapshot with 5-minute localStorage TTL cache
+ * for the Home cockpit barometer without running the full analytics pipeline.
+ */
+export const fetchFundingRateQuick = async (forceFresh = false): Promise<FundingQuickSnapshot | null> => {
+  if (!forceFresh) {
+    try {
+      const raw = localStorage.getItem(FUNDING_QUICK_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (
+          parsed?.snapshot &&
+          typeof parsed.snapshot.ratePercent === 'number' &&
+          Date.now() - (parsed.t ?? 0) < FUNDING_QUICK_TTL_MS
+        ) {
+          return parsed.snapshot as FundingQuickSnapshot;
+        }
+      }
+    } catch {
+      // fall through to network
+    }
+  }
+
+  try {
+    const res = await fetch('https://fapi.binance.com/fapi/v1/fundingRate?symbol=BTCUSDT&limit=1');
+    if (!res.ok) return null;
+    const data = await res.json();
+    const rawRate = Array.isArray(data) && data[0]?.fundingRate ? parseFloat(data[0].fundingRate) : Number.NaN;
+    if (!Number.isFinite(rawRate)) return null;
+
+    const ratePercent = parseFloat((rawRate * 100).toFixed(4));
+    const { status, label } = classifyFundingQuick(ratePercent);
+    const snapshot: FundingQuickSnapshot = { ratePercent, status, label };
+    try {
+      localStorage.setItem(FUNDING_QUICK_KEY, JSON.stringify({ t: Date.now(), snapshot }));
+    } catch {
+      // ignore quota
+    }
+    return snapshot;
+  } catch {
+    return null;
+  }
+};
+
 /**
  * Algorithmic Decision Engine
  * Computes dynamic insights and actionable strategies based on live on-chain and derivative inputs.

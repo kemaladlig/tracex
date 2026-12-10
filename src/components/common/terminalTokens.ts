@@ -1,8 +1,8 @@
 export type TerminalTone = 'positive' | 'negative' | 'neutral' | 'warning';
 
 export const TERMINAL_TONE_CLASSES: Record<TerminalTone, string> = {
-  positive: 'border-emerald-700 bg-emerald-100 text-emerald-950',
-  negative: 'border-rose-700 bg-rose-100 text-rose-950',
-  warning: 'border-amber-700 bg-amber-100 text-amber-950',
-  neutral: 'border-stone-700 bg-stone-100 text-stone-900',
+  positive: 'border-emerald-200 bg-emerald-50/70 text-emerald-900',
+  negative: 'border-rose-200 bg-rose-50/70 text-rose-900',
+  warning: 'border-amber-200 bg-amber-50/70 text-amber-900',
+  neutral: 'border-slate-200 bg-white text-slate-900',
 };

@@ -78,7 +78,7 @@ class VolumeCandleRenderer implements ICustomSeriesPaneRenderer {
         const candleWidth = Math.min(maxWidth, Math.max(minWidth, minWidth + normVol * (maxWidth - minWidth)));
 
         // Draw wick
-        context.strokeStyle = isUp ? '#16a34a' : '#dc2626';
+        context.strokeStyle = isUp ? '#10b981' : '#ef4444';
         context.lineWidth = 1.5;
         context.beginPath();
         context.moveTo(x, yHigh);
@@ -90,11 +90,11 @@ class VolumeCandleRenderer implements ICustomSeriesPaneRenderer {
         const bodyHeight = Math.max(Math.abs(yClose - yOpen), 1.5);
         const bodyLeft = x - candleWidth / 2;
 
-        context.fillStyle = isUp ? '#16a34a' : '#dc2626';
+        context.fillStyle = isUp ? '#10b981' : '#ef4444';
         context.fillRect(bodyLeft, bodyTop, candleWidth, bodyHeight);
 
-        context.strokeStyle = '#1c1917';
-        context.lineWidth = 1;
+        context.strokeStyle = isUp ? '#059669' : '#dc2626';
+        context.lineWidth = 0.75;
         context.strokeRect(bodyLeft, bodyTop, candleWidth, bodyHeight);
       }
       context.restore();

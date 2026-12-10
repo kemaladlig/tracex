@@ -52,4 +52,22 @@ describe('portfolioValuation', () => {
     );
     expect(value).toBe(3_000);
   });
+
+  it('converts EUR-quoted positions using EURUSDT (USD per 1 EUR)', () => {
+    const btcEur = asset({
+      symbol: 'BTCEUR',
+      amount: 1,
+      buyPrice: 100,
+      costBasisUsd: undefined,
+    });
+    const valuation = buildPortfolioValuation(
+      [btcEur],
+      { BTCEUR: 100, EURUSDT: 1.1 },
+      {},
+      { eurRate: 1.1 }
+    );
+
+    expect(valuation.positions[0].currentValueUsd).toBeCloseTo(110, 6);
+    expect(valuation.positions[0].costValueUsd).toBeCloseTo(110, 6);
+  });
 });

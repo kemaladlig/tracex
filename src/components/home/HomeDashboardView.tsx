@@ -11,12 +11,19 @@ import {
   Eye,
   EyeOff,
   ChevronDown,
+  ChevronRight,
   ChevronUp,
   ShieldCheck,
 } from 'lucide-react';
 import { useCryptoStore } from '../../store/useCryptoStore';
 import { usePortfolioValuation } from '../../hooks/usePortfolioPrices';
 import { useWalletDisplay } from '../../hooks/useWalletDisplay';
+import {
+  classifyFundingQuick,
+  fetchFearGreed,
+  fetchFundingRateQuick,
+  type FundingQuickSnapshot,
+} from '../../services/onChainApi';
 import { formatCurrency, formatPercentage, cleanSymbol } from '../../utils/formatters';
 import { triggerHaptic } from '../../utils/haptics';
 
@@ -50,11 +57,19 @@ const handleKeyboardActivation = (event: React.KeyboardEvent, action: () => void
 };
 
 const HOME_INTERVALS: { label: string; value: HomeInterval }[] = [
-  { label: '15DK', value: '15m' },
-  { label: '1SA', value: '1h' },
-  { label: '4SA', value: '4h' },
-  { label: '1G', value: '1d' },
+  { label: '15dk', value: '15m' },
+  { label: '1sa', value: '1h' },
+  { label: '4sa', value: '4h' },
+  { label: '1g', value: '1d' },
 ];
+
+const formatAxisPrice = (val: number): string => {
+  if (!Number.isFinite(val) || val <= 0) return '$0';
+  if (val >= 1000) return `$${Math.round(val).toLocaleString()}`;
+  if (val >= 1) return `$${val.toFixed(2)}`;
+  if (val >= 0.01) return `$${val.toFixed(4)}`;
+  return `$${val.toPrecision(3)}`;
+};
 
 const DEFAULT_4H_CANDLES: Candle[] = [
   { time: 1, open: 91400, high: 92100, low: 91100, close: 91800, volume: 3100 },
@@ -107,20 +122,52 @@ const DEFAULT_4H_CANDLES: Candle[] = [
   { time: 48, open: 99250, high: 99800, low: 99000, close: 99600, volume: 6800 },
 ];
 
+const HOME_CANDLE_CACHE_KEY = (symbol: string, interval: HomeInterval) =>
+  `tracex_home_${symbol}_${interval}_candles`;
+
+const readCachedHomeCandles = (symbol: string, interval: HomeInterval): Candle[] | null => {
+  try {
+    const raw =
+      localStorage.getItem(HOME_CANDLE_CACHE_KEY(symbol, interval)) ??
+      (symbol === 'BTCUSDT' ? localStorage.getItem(`tracex_btc_${interval}_candles`) : null);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 5) {
+        return parsed;
+      }
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return null;
+};
+
 interface HomeDashboardViewProps {
   refreshNonce?: number;
 }
 
 export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({ refreshNonce = 0 }) => {
   const portfolio = useCryptoStore((state) => state.portfolio);
-  const portfolioValuation = usePortfolioValuation();
-  const btcTicker = useCryptoStore((state) => state.tickers['BTCUSDT']);
+  const watchlist = useCryptoStore((state) => state.watchlist);
+  const analyticsData = useCryptoStore((state) => state.analyticsData);
   const tryRate = useCryptoStore((state) => state.tryRate);
-  const { formatBalance, formatUsd } = useWalletDisplay();
+  const portfolioValuation = usePortfolioValuation();
+  const { formatBalance, formatSecondary, formatUsd } = useWalletDisplay();
   const hideBalances = useCryptoStore((state) => state.hideBalances);
   const toggleHideBalances = useCryptoStore((state) => state.toggleHideBalances);
   const setActiveTab = useCryptoStore((state) => state.setActiveTab);
   const setSelectedCoinForChart = useCryptoStore((state) => state.setSelectedCoinForChart);
+
+  const heroSymbols = useMemo(() => {
+    const extra = watchlist
+      .map((s) => s.trim().toUpperCase())
+      .filter((s) => s && s !== 'BTCUSDT' && s.endsWith('USDT') && !s.startsWith('USDT'));
+    return ['BTCUSDT', ...Array.from(new Set(extra)).slice(0, 3)];
+  }, [watchlist]);
+
+  const [selectedHeroSymbol, setSelectedHeroSymbol] = useState<string>('BTCUSDT');
+  const activeHeroSymbol = heroSymbols.includes(selectedHeroSymbol) ? selectedHeroSymbol : 'BTCUSDT';
+  const heroTicker = useCryptoStore((state) => state.tickers[activeHeroSymbol]);
 
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const handleAddClose = useCallback(() => setIsAddModalOpen(false), []);
@@ -136,7 +183,7 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({ refreshNon
     return 'candle';
   });
 
-  // Home BTC timeframe: 15m | 1h | 4h | 1d (persisted, default 4h)
+  // Home cockpit timeframe: 15m | 1h | 4h | 1d (persisted, default 4h)
   const [homeInterval, setHomeInterval] = useState<HomeInterval>(() => {
     const saved = localStorage.getItem('tracex_home_chart_interval');
     if (saved === '15m' || saved === '1h' || saved === '4h' || saved === '1d') {
@@ -145,27 +192,29 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({ refreshNon
     return '4h';
   });
 
-  // Candlestick Data for BTC (Read from per-interval cache or initialize with default)
-  const [candles4h, setCandles4h] = useState<Candle[]>(() => {
-    try {
-      const savedInterval = localStorage.getItem('tracex_home_chart_interval');
-      const key =
-        savedInterval === '15m' || savedInterval === '1h' || savedInterval === '4h' || savedInterval === '1d'
-          ? `tracex_btc_${savedInterval}_candles`
-          : 'tracex_btc_4h_candles';
-      const raw = localStorage.getItem(key);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed) && parsed.length > 5) {
-          return parsed;
-        }
-      }
-    } catch {}
-    return DEFAULT_4H_CANDLES;
+  const activeChartKey = `${activeHeroSymbol}_${homeInterval}`;
+
+  // Candlestick cache keyed by `${symbol}_${interval}` so switching hero coins never flashes BTC candles
+  const [candlesByKey, setCandlesByKey] = useState<Record<string, Candle[]>>(() => {
+    const savedInterval = localStorage.getItem('tracex_home_chart_interval');
+    const tf: HomeInterval =
+      savedInterval === '15m' || savedInterval === '1h' || savedInterval === '4h' || savedInterval === '1d'
+        ? savedInterval
+        : '4h';
+    const cached = readCachedHomeCandles('BTCUSDT', tf);
+    return {
+      [`BTCUSDT_${tf}`]: cached ?? DEFAULT_4H_CANDLES,
+    };
   });
 
+  const activeCandles = useMemo(() => {
+    const existing = candlesByKey[activeChartKey];
+    if (existing && existing.length > 0) return existing;
+    return activeHeroSymbol === 'BTCUSDT' ? DEFAULT_4H_CANDLES : [];
+  }, [activeChartKey, activeHeroSymbol, candlesByKey]);
+
   // Macro Sentiment from LocalStorage
-  const [fngData, setFngData] = useState<FngState>(() => {
+  const [fngData, setFngData] = useState<FngState | null>(() => {
     try {
       const raw = localStorage.getItem('tracex_macro_fng');
       if (raw) {
@@ -178,10 +227,10 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({ refreshNon
         }
       }
     } catch {}
-    return { value: 68, classification: 'Açgözlülük' };
+    return null;
   });
 
-  const [btcDomi, setBtcDomi] = useState<number>(() => {
+  const [btcDomi, setBtcDomi] = useState<number | null>(() => {
     try {
       const raw = localStorage.getItem('tracex_macro_dominance');
       if (raw) {
@@ -189,18 +238,30 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({ refreshNon
         if (parsed?.data?.btcD) return parsed.data.btcD;
       }
     } catch {}
-    return 58.4;
+    return null;
   });
 
-  // Fetch 48 candles for selected home interval (15m / 1h / 4h) from Binance Public API.
-  // Cache reads happen in the useState initializer and in the timeframe click handler (event),
-  // so this effect only does the async network fill — no sync setState.
+  const [fundingData, setFundingData] = useState<FundingQuickSnapshot | null>(() => {
+    try {
+      const raw = localStorage.getItem('tracex_funding_quick');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed?.snapshot && typeof parsed.snapshot.ratePercent === 'number') {
+          return parsed.snapshot as FundingQuickSnapshot;
+        }
+      }
+    } catch {}
+    return null;
+  });
+
+  // Fetch 48 candles for active hero symbol & interval from Binance Public API.
   useEffect(() => {
     let cancelled = false;
     const controller = new AbortController();
-    fetch(`https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=${homeInterval}&limit=48`, {
-      signal: controller.signal,
-    })
+    fetch(
+      `https://api.binance.com/api/v3/klines?symbol=${encodeURIComponent(activeHeroSymbol)}&interval=${homeInterval}&limit=48`,
+      { signal: controller.signal }
+    )
       .then((res) => {
         if (!res.ok) throw new Error(`Binance klines error: ${res.status}`);
         return res.json();
@@ -216,9 +277,12 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({ refreshNon
             close: parseFloat(d[4]),
             volume: parseFloat(d[5]) || 3000,
           }));
-          setCandles4h(parsed);
+          setCandlesByKey((prev) => ({
+            ...prev,
+            [`${activeHeroSymbol}_${homeInterval}`]: parsed,
+          }));
           try {
-            localStorage.setItem(`tracex_btc_${homeInterval}_candles`, JSON.stringify(parsed));
+            localStorage.setItem(HOME_CANDLE_CACHE_KEY(activeHeroSymbol, homeInterval), JSON.stringify(parsed));
           } catch {}
         }
       })
@@ -229,24 +293,19 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({ refreshNon
       cancelled = true;
       controller.abort();
     };
-  }, [homeInterval, refreshNonce]);
+  }, [activeHeroSymbol, homeInterval, refreshNonce]);
 
   useEffect(() => {
+    let alive = true;
     const controller = new AbortController();
-    // Background macro sentiment refresh
-    fetch('https://api.alternative.me/fng/?limit=1', { signal: controller.signal })
-      .then((res) => {
-        if (!res.ok) throw new Error(`Fear & Greed error: ${res.status}`);
-        return res.json();
-      })
-      .then((data) => {
-        if (data?.data?.[0]) {
-          const val = parseInt(data.data[0].value, 10);
-          const cls = data.data[0].value_classification;
-          setFngData({ value: val, classification: cls });
-        }
-      })
-      .catch(() => {});
+
+    fetchFearGreed().then((snapshot) => {
+      if (alive && snapshot) setFngData(snapshot);
+    });
+
+    fetchFundingRateQuick(refreshNonce > 0).then((snapshot) => {
+      if (alive && snapshot) setFundingData(snapshot);
+    });
 
     // Background dominance refresh
     fetch('https://api.coinlore.net/api/global/', { signal: controller.signal })
@@ -255,28 +314,51 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({ refreshNon
         return res.json();
       })
       .then((res) => {
-        if (res && res[0]?.btc_d) {
+        if (alive && res && res[0]?.btc_d) {
           setBtcDomi(parseFloat(res[0].btc_d));
         }
       })
       .catch(() => {});
 
-    return () => controller.abort();
+    return () => {
+      alive = false;
+      controller.abort();
+    };
   }, [refreshNonce]);
 
-  // BTC Live Focus Data
-  const btcPriceUSD = btcTicker?.price ?? 96500;
-  const btcChange = btcTicker?.changePercent24h ?? 0;
-  const btcIsPositive = btcChange >= 0;
+  // Resolved barometer values (shared analyticsData takes priority when loaded)
+  const resolvedFng: FngState = analyticsData
+    ? {
+        value: analyticsData.fearAndGreed.current,
+        classification: analyticsData.fearAndGreed.classification,
+      }
+    : fngData ?? { value: 50, classification: 'Nötr' };
+
+  const resolvedBtcDomi = analyticsData?.marketDominance.btcD ?? btcDomi;
+
+  const resolvedFunding: FundingQuickSnapshot | null = analyticsData
+    ? {
+        ratePercent: analyticsData.fundingRate.ratePercent,
+        ...classifyFundingQuick(analyticsData.fundingRate.ratePercent),
+      }
+    : fundingData;
+
+  // Hero Live Focus Data
+  const { base: heroBase } = cleanSymbol(activeHeroSymbol);
+  const heroPriceUSD =
+    heroTicker?.price ??
+    (activeCandles.length > 0 ? activeCandles[activeCandles.length - 1].close : activeHeroSymbol === 'BTCUSDT' ? 96500 : 0);
+  const heroChange = heroTicker?.changePercent24h ?? 0;
+  const heroIsPositive = heroChange >= 0;
   // Solukluk SADECE açılışta cache'ten gelen veri içindir; fiyat akışı soldurmaz.
-  const btcIsStale = !btcTicker || btcTicker.source === 'cache';
+  const heroIsStale = !heroTicker || heroTicker.source === 'cache';
 
   // Real-time candle updates: sync last candle's close, high, and low with WebSocket price
   const liveCandles = useMemo(() => {
-    if (!candles4h.length) return [];
-    const copy = [...candles4h];
+    if (!activeCandles.length) return [];
+    const copy = [...activeCandles];
     const lastIdx = copy.length - 1;
-    const currentPrice = btcTicker?.price;
+    const currentPrice = heroTicker?.price;
     if (currentPrice && copy[lastIdx]) {
       const last = { ...copy[lastIdx] };
       last.close = currentPrice;
@@ -285,7 +367,7 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({ refreshNon
       copy[lastIdx] = last;
     }
     return copy;
-  }, [candles4h, btcTicker?.price]);
+  }, [activeCandles, heroTicker?.price]);
 
   // 1. Heikin-Ashi Trend-Smoothed Candlestick Pipeline
   const heikinCandles = useMemo(() => {
@@ -425,273 +507,232 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({ refreshNon
   }, [enrichedHoldings]);
 
   return (
-    <div className="flex-1 w-full px-4 md:px-6 py-3 space-y-3 pb-36 lg:pb-10 font-mono lg:grid lg:grid-cols-3 lg:gap-3 lg:items-start lg:space-y-0">
-      {/* 1. HERO COCKPIT: BITCOIN PRICE, 4H CANDLESTICK CHART & MARKET MODE */}
+    <div className="flex-1 w-full px-4 md:px-6 py-4 space-y-3.5 pb-36 lg:pb-10 lg:grid lg:grid-cols-3 lg:gap-4 lg:items-start lg:space-y-0">
+      {/* 1. HERO COCKPIT: LIVE COIN PRICE, CANDLESTICK CHART & MARKET MODE */}
       <div
         role="button"
         tabIndex={0}
-        aria-label="Bitcoin grafiğini aç"
+        aria-label={`${heroBase} grafiğini aç`}
         onClick={() => {
           triggerHaptic('medium');
-          setSelectedCoinForChart('BTCUSDT');
+          setSelectedCoinForChart(activeHeroSymbol);
         }}
         onKeyDown={(event) =>
           handleKeyboardActivation(event, () => {
             triggerHaptic('medium');
-            setSelectedCoinForChart('BTCUSDT');
+            setSelectedCoinForChart(activeHeroSymbol);
           })
         }
-        className="lg:col-span-2 border-2 border-stone-900 rounded-lg p-3.5 shadow-hard btn-hard cursor-pointer relative bg-white animate-sheetUp flex flex-col justify-between"
+        className="forced-border-fallback lg:col-span-2 border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs hover:border-slate-300 transition-colors cursor-pointer relative bg-white animate-sheetUp flex flex-col justify-between"
       >
         <div>
-          {/* Header Row: Symbol / Name on Left, Chart Navigation on Right */}
-          <div className="flex items-center justify-between mb-2">
-            <div className="flex items-center gap-1.5">
-              <div className="w-5 h-5 rounded bg-stone-900 text-amber-300 flex items-center justify-center font-black text-[10px] border border-stone-900">
-                ₿
+          {/* Header Row: Symbol Switcher on Left, Chart Navigation on Right */}
+          <div className="flex items-center justify-between gap-2 mb-3">
+            <div className="flex items-center gap-2 flex-wrap min-w-0">
+              <div className="w-7 h-7 rounded-lg bg-slate-900 text-white flex items-center justify-center font-semibold text-xs shrink-0">
+                {heroBase === 'BTC' ? '₿' : heroBase.substring(0, 2)}
               </div>
-              <span className="text-xs font-black text-stone-900 uppercase tracking-wider">
-                BITCOIN (BTC)
-              </span>
+              <div className="flex items-center gap-1 flex-wrap">
+                {heroSymbols.map((sym) => {
+                  const symBase = cleanSymbol(sym).base;
+                  const isActiveHero = sym === activeHeroSymbol;
+                  return (
+                    <button
+                      key={sym}
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        triggerHaptic('light');
+                        setSelectedHeroSymbol(sym);
+                      }}
+                      className={`px-2.5 py-1 text-xs font-medium rounded-lg transition-colors cursor-pointer ${
+                        isActiveHero
+                          ? 'bg-slate-900 text-white font-semibold'
+                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70 hover:text-slate-900'
+                      }`}
+                    >
+                      {symBase}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
-            <span className="text-[10px] font-black text-stone-900 bg-amber-300 border border-stone-900 px-1.5 py-0.5 rounded-xs flex items-center gap-0.5 shadow-hard-xs">
-              <LineChart className="w-3 h-3 stroke-2.5" />
-              GRAFİK ➔
+            <span className="text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-100 px-2.5 py-1 rounded-lg flex items-center gap-1 shrink-0">
+              <LineChart className="w-3.5 h-3.5 stroke-[1.75]" />
+              <span>Grafik</span>
+              <ChevronRight className="w-3.5 h-3.5 stroke-[1.75]" />
             </span>
           </div>
 
           {/* Price & Range Overview: Price + Percentage inline, TRY underneath */}
-          <div className="flex items-start justify-between gap-2 mb-1.5">
+          <div className="flex items-start justify-between gap-3 mb-2">
             <div>
               {/* Row 1: USD Price + Percentage Badge right next to it */}
-              <div className={`flex items-center gap-2 transition-opacity duration-500 ${btcIsStale ? 'opacity-60 saturate-[.65]' : 'opacity-100'}`}>
-                {btcIsStale && (
-                  <span aria-hidden="true" className="w-1.5 self-stretch rounded-full bg-amber-400 animate-pulse" />
+              <div className={`flex items-center gap-2.5 transition-opacity duration-500 ${heroIsStale ? 'opacity-65 saturate-[.7]' : 'opacity-100'}`}>
+                {heroIsStale && (
+                  <span aria-hidden="true" className="w-1 self-stretch rounded-full bg-amber-400 animate-pulse" />
                 )}
-                <span className="text-3xl sm:text-4xl font-black text-stone-900 tracking-tight">
-                  {formatCurrency(btcPriceUSD, 'USD', 1, 0)}
+                <span className="text-3xl sm:text-4xl font-semibold text-slate-900 tracking-tight tabular-nums">
+                  {heroPriceUSD > 0 ? formatUsd(heroPriceUSD, heroPriceUSD >= 1000 ? 0 : undefined) : '...'}
                 </span>
                 <span
-                  className={`inline-flex items-center gap-0.5 font-black px-1.5 py-0.5 rounded border border-stone-900 text-xs shadow-hard-xs ${
-                    btcIsPositive
-                      ? 'bg-emerald-200 text-emerald-950'
-                      : 'bg-rose-200 text-rose-950'
+                  className={`inline-flex items-center gap-0.5 font-semibold px-2 py-0.5 rounded-md border text-xs tabular-nums ${
+                    heroIsPositive
+                      ? 'bg-emerald-50 border-emerald-200/80 text-emerald-700'
+                      : 'bg-rose-50 border-rose-200/80 text-rose-700'
                   }`}
                 >
-                  {btcIsPositive ? (
-                    <ArrowUpRight className="w-3.5 h-3.5 stroke-3" />
+                  {heroIsPositive ? (
+                    <ArrowUpRight className="w-3.5 h-3.5 stroke-[2]" />
                   ) : (
-                    <ArrowDownRight className="w-3.5 h-3.5 stroke-3" />
+                    <ArrowDownRight className="w-3.5 h-3.5 stroke-[2]" />
                   )}
-                  {formatPercentage(btcChange)}
+                  {formatPercentage(heroChange)}
                 </span>
               </div>
 
               {/* Row 2: Approximate secondary quote directly underneath */}
-              <div className="text-xs sm:text-sm font-bold text-stone-500 mt-0.5">
-                ≈ {formatCurrency(btcPriceUSD, 'TRY', tryRate, 0)}
+              <div className="text-xs sm:text-sm font-medium text-slate-500 mt-1 tabular-nums">
+                {heroPriceUSD > 0 ? `≈ ${formatCurrency(heroPriceUSD, 'TRY', tryRate, heroPriceUSD >= 100 ? 0 : 2)}` : 'Fiyat bekleniyor'}
               </div>
             </div>
 
             {/* Right: 24h High & Low */}
-            <div className="text-[10px] font-bold text-stone-600 text-right leading-tight mt-1">
-              <div>Y: {formatCurrency(maxPrice || btcTicker?.high24h || btcPriceUSD, 'USD', 1, 0)}</div>
-              <div>D: {formatCurrency(minPrice || btcTicker?.low24h || btcPriceUSD, 'USD', 1, 0)}</div>
+            <div className="text-xs font-medium text-slate-500 text-right leading-relaxed mt-1 tabular-nums">
+              <div>Yüksek: <span className="text-slate-700 font-semibold">{formatUsd(maxPrice || heroTicker?.high24h || heroPriceUSD, heroPriceUSD >= 1000 ? 0 : undefined)}</span></div>
+              <div>Düşük: <span className="text-slate-700 font-semibold">{formatUsd(minPrice || heroTicker?.low24h || heroPriceUSD, heroPriceUSD >= 1000 ? 0 : undefined)}</span></div>
             </div>
           </div>
 
-          {/* 4-Hour Japanese Candlestick Chart (Clean craft paper background, zero haze) */}
-          <div className="w-full h-51.25 lg:h-75 relative pointer-events-none my-2 bg-stone-100/70 rounded border-2 border-stone-900 p-0.5 overflow-hidden shadow-inner">
-            <svg
-              viewBox="0 0 360 190"
-              className="w-full h-full"
-              preserveAspectRatio="none"
-            >
-              {/* Subtle Horizontal Price Guidelines */}
-              <line
-                x1="8"
-                y1="14"
-                x2="294"
-                y2="14"
-                stroke="#1c1917"
-                strokeWidth="1"
-                strokeDasharray="3 3"
-                strokeOpacity="0.14"
-              />
-              <line
-                x1="8"
-                y1="54"
-                x2="294"
-                y2="54"
-                stroke="#1c1917"
-                strokeWidth="1"
-                strokeDasharray="3 3"
-                strokeOpacity="0.08"
-              />
-              <line
-                x1="8"
-                y1="95"
-                x2="294"
-                y2="95"
-                stroke="#1c1917"
-                strokeWidth="1"
-                strokeDasharray="3 3"
-                strokeOpacity="0.12"
-              />
-              <line
-                x1="8"
-                y1="135"
-                x2="294"
-                y2="135"
-                stroke="#1c1917"
-                strokeWidth="1"
-                strokeDasharray="3 3"
-                strokeOpacity="0.08"
-              />
-              <line
-                x1="8"
-                y1="174"
-                x2="294"
-                y2="174"
-                stroke="#1c1917"
-                strokeWidth="1"
-                strokeDasharray="3 3"
-                strokeOpacity="0.14"
-              />
-
-              {/* Price Scale Text on Dedicated Right Rail (No Overlap with Candles) */}
-              <text
-                x="300"
-                y="17"
-                fill="#57534e"
-                fontSize="8"
-                fontWeight="bold"
-                fontFamily="monospace"
+          {/* Japanese Candlestick Chart (Clean corporate slate backdrop) */}
+          <div className="w-full h-51.25 lg:h-75 relative pointer-events-none my-3 bg-slate-50/70 rounded-xl border border-slate-200/80 p-1 overflow-hidden">
+            {candleElements.length === 0 ? (
+              <div className="w-full h-full flex items-center justify-center text-xs font-medium text-slate-500">
+                {heroBase} mum verileri yükleniyor...
+              </div>
+            ) : (
+              <svg
+                viewBox="0 0 360 190"
+                className="w-full h-full"
+                preserveAspectRatio="none"
               >
-                ${Math.round(maxPrice).toLocaleString()}
-              </text>
-              <text
-                x="300"
-                y="98"
-                fill="#78716c"
-                fontSize="7.5"
-                fontWeight="bold"
-                fontFamily="monospace"
-              >
-                ${Math.round((maxPrice + minPrice) / 2).toLocaleString()}
-              </text>
-              <text
-                x="300"
-                y="177"
-                fill="#57534e"
-                fontSize="8"
-                fontWeight="bold"
-                fontFamily="monospace"
-              >
-                ${Math.round(minPrice).toLocaleString()}
-              </text>
+                {/* Subtle Horizontal Price Guidelines */}
+                <line x1="8" y1="14" x2="294" y2="14" stroke="#cbd5e1" strokeWidth="0.75" strokeDasharray="3 3" strokeOpacity="0.65" />
+                <line x1="8" y1="54" x2="294" y2="54" stroke="#cbd5e1" strokeWidth="0.75" strokeDasharray="3 3" strokeOpacity="0.45" />
+                <line x1="8" y1="95" x2="294" y2="95" stroke="#cbd5e1" strokeWidth="0.75" strokeDasharray="3 3" strokeOpacity="0.65" />
+                <line x1="8" y1="135" x2="294" y2="135" stroke="#cbd5e1" strokeWidth="0.75" strokeDasharray="3 3" strokeOpacity="0.45" />
+                <line x1="8" y1="174" x2="294" y2="174" stroke="#cbd5e1" strokeWidth="0.75" strokeDasharray="3 3" strokeOpacity="0.65" />
 
-              {/* Live Price Horizontal Guideline Across Candles */}
-              <line
-                x1="8"
-                y1={currentPriceY}
-                x2="294"
-                y2={currentPriceY}
-                stroke="#1c1917"
-                strokeWidth="1"
-                strokeDasharray="2 2"
-                strokeOpacity="0.25"
-              />
+                {/* Price Scale Text on Dedicated Right Rail (hide ticks near live badge to prevent overlap) */}
+                {currentPriceY >= 26 && (
+                  <text x="300" y="17" fill="#64748b" fontSize="8" fontWeight="600" fontFamily="Inter, system-ui, sans-serif">
+                    {formatAxisPrice(maxPrice)}
+                  </text>
+                )}
+                {Math.abs(currentPriceY - 95) >= 16 && (
+                  <text x="300" y="98" fill="#64748b" fontSize="7.5" fontWeight="500" fontFamily="Inter, system-ui, sans-serif">
+                    {formatAxisPrice((maxPrice + minPrice) / 2)}
+                  </text>
+                )}
+                {currentPriceY <= 158 && (
+                  <text x="300" y="177" fill="#64748b" fontSize="8" fontWeight="600" fontFamily="Inter, system-ui, sans-serif">
+                    {formatAxisPrice(minPrice)}
+                  </text>
+                )}
 
-              {/* Live Price Stamp on Right Axis Rail (Minimal bordered label, no solid fill) */}
-              <rect
-                x="304"
-                y={Math.max(2, Math.min(174, currentPriceY - 7))}
-                width="48"
-                height="14"
-                rx="2"
-                fill="#ffffff"
-                stroke="#1c1917"
-                strokeWidth="1"
-              />
-              <text
-                x="328"
-                y={Math.max(2, Math.min(174, currentPriceY - 7)) + 10}
-                textAnchor="middle"
-                fill="#1c1917"
-                fontSize="7.5"
-                fontWeight="900"
-                fontFamily="monospace"
-              >
-                ${Math.round(btcPriceUSD).toLocaleString()}
-              </text>
+                {/* Live Price Horizontal Guideline Across Candles */}
+                <line
+                  x1="8"
+                  y1={currentPriceY}
+                  x2="294"
+                  y2={currentPriceY}
+                  stroke="#2563eb"
+                  strokeWidth="1"
+                  strokeDasharray="2 2"
+                  strokeOpacity="0.45"
+                />
 
-              {/* CANDLESTICKS (Classic, Heikin-Ashi, or Volume-Modulated) */}
-              {candleElements.map((el) => (
-                <g key={el.key}>
-                  {/* Candle Wick (High to Low) */}
-                  <line
-                    x1={el.cx}
-                    y1={el.yHigh}
-                    x2={el.cx}
-                    y2={el.yLow}
-                    stroke="#1c1917"
-                    strokeWidth="1.25"
-                    strokeLinecap="round"
-                  />
-                  {/* Candle Body (Open to Close) */}
-                  <rect
-                    x={el.xRect}
-                    y={el.yRect}
-                    width={el.width}
-                    height={el.height}
-                    fill={el.isBull ? '#16a34a' : '#dc2626'}
-                    stroke="#1c1917"
-                    strokeWidth="1.25"
-                    rx="0.75"
-                  />
-                </g>
-              ))}
-            </svg>
+                {/* Live Price Pill on Right Axis Rail */}
+                <rect
+                  x="301"
+                  y={Math.max(2, Math.min(174, currentPriceY - 7))}
+                  width="54"
+                  height="14"
+                  rx="3"
+                  fill="#0f172a"
+                />
+                <text
+                  x="328"
+                  y={Math.max(2, Math.min(174, currentPriceY - 7)) + 10}
+                  textAnchor="middle"
+                  fill="#ffffff"
+                  fontSize="7.5"
+                  fontWeight="600"
+                  fontFamily="Inter, system-ui, sans-serif"
+                >
+                  {formatAxisPrice(heroPriceUSD)}
+                </text>
+
+                {/* CANDLESTICKS (Classic, Heikin-Ashi, or Volume-Modulated) */}
+                {candleElements.map((el) => (
+                  <g key={el.key}>
+                    <line
+                      x1={el.cx}
+                      y1={el.yHigh}
+                      x2={el.cx}
+                      y2={el.yLow}
+                      stroke={el.isBull ? '#10b981' : '#ef4444'}
+                      strokeWidth="1.2"
+                      strokeLinecap="round"
+                    />
+                    <rect
+                      x={el.xRect}
+                      y={el.yRect}
+                      width={el.width}
+                      height={el.height}
+                      fill={el.isBull ? '#10b981' : '#ef4444'}
+                      rx="1"
+                    />
+                  </g>
+                ))}
+              </svg>
+            )}
           </div>
         </div>
 
         {/* Footer: Timeframe & Style Toggle Groups */}
-        <div className="flex items-center justify-between gap-2 pt-1 border-t border-stone-900/10">
-            <div className="flex items-center bg-stone-100 p-0.5 rounded border border-stone-900 shadow-hard-xs shrink-0">
-              {HOME_INTERVALS.map((tf) => (
-                <button
-                  key={tf.value}
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    triggerHaptic('light');
-                    // Instant per-interval cache hit (event handler — keeps effects free of sync setState)
-                    try {
-                      const raw = localStorage.getItem(`tracex_btc_${tf.value}_candles`);
-                      if (raw) {
-                        const cached = JSON.parse(raw);
-                        if (Array.isArray(cached) && cached.length > 5) {
-                          setCandles4h(cached);
-                        }
-                      }
-                    } catch {}
-                    setHomeInterval(tf.value);
-                    localStorage.setItem('tracex_home_chart_interval', tf.value);
-                  }}
-                  className={`px-2 py-0.5 text-[9px] font-black rounded transition-all cursor-pointer ${
-                    homeInterval === tf.value
-                      ? 'bg-white text-stone-900 border border-stone-900 shadow-hard-xs'
-                      : 'text-stone-500 hover:text-stone-900'
-                  }`}
-                >
-                  {tf.label}
-                </button>
-              ))}
-            </div>
+        <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-slate-100">
+          <div className="flex items-center bg-slate-100 p-1 rounded-lg shrink-0">
+            {HOME_INTERVALS.map((tf) => (
+              <button
+                key={tf.value}
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  triggerHaptic('light');
+                  const cached = readCachedHomeCandles(activeHeroSymbol, tf.value);
+                  if (cached) {
+                    setCandlesByKey((prev) => ({
+                      ...prev,
+                      [`${activeHeroSymbol}_${tf.value}`]: cached,
+                    }));
+                  }
+                  setHomeInterval(tf.value);
+                  localStorage.setItem('tracex_home_chart_interval', tf.value);
+                }}
+                className={`px-2.5 py-1 text-[11px] rounded-md transition-all cursor-pointer ${
+                  homeInterval === tf.value
+                    ? 'bg-white text-slate-900 font-semibold shadow-2xs'
+                    : 'font-medium text-slate-500 hover:text-slate-900'
+                }`}
+              >
+                {tf.label}
+              </button>
+            ))}
+          </div>
 
-            <div className="flex items-center bg-stone-200/90 p-0.5 rounded border border-stone-900 shadow-hard-xs shrink-0">
+          <div className="flex items-center bg-slate-100 p-1 rounded-lg shrink-0">
             <button
               type="button"
               onClick={(e) => {
@@ -700,13 +741,13 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({ refreshNon
                 setChartMode('candle');
                 localStorage.setItem('tracex_home_chart_mode', 'candle');
               }}
-              className={`px-2 py-0.5 text-[9px] font-black rounded transition-all cursor-pointer ${
+              className={`px-2.5 py-1 text-[11px] rounded-md transition-all cursor-pointer ${
                 chartMode === 'candle'
-                  ? 'bg-amber-300 text-stone-900 border border-stone-900 shadow-hard-xs'
-                  : 'text-stone-700 hover:text-stone-900'
+                  ? 'bg-white text-slate-900 font-semibold shadow-2xs'
+                  : 'font-medium text-slate-500 hover:text-slate-900'
               }`}
             >
-              MUM
+              Mum
             </button>
 
             <button
@@ -717,13 +758,13 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({ refreshNon
                 setChartMode('heikin');
                 localStorage.setItem('tracex_home_chart_mode', 'heikin');
               }}
-              className={`px-2 py-0.5 text-[9px] font-black rounded transition-all cursor-pointer ${
+              className={`px-2.5 py-1 text-[11px] rounded-md transition-all cursor-pointer ${
                 chartMode === 'heikin'
-                  ? 'bg-amber-300 text-stone-900 border border-stone-900 shadow-hard-xs'
-                  : 'text-stone-700 hover:text-stone-900'
+                  ? 'bg-white text-slate-900 font-semibold shadow-2xs'
+                  : 'font-medium text-slate-500 hover:text-slate-900'
               }`}
             >
-              TREND
+              Trend
             </button>
 
             <button
@@ -734,20 +775,20 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({ refreshNon
                 setChartMode('volume');
                 localStorage.setItem('tracex_home_chart_mode', 'volume');
               }}
-              className={`px-2 py-0.5 text-[9px] font-black rounded transition-all cursor-pointer ${
+              className={`px-2.5 py-1 text-[11px] rounded-md transition-all cursor-pointer ${
                 chartMode === 'volume'
-                  ? 'bg-amber-300 text-stone-900 border border-stone-900 shadow-hard-xs'
-                  : 'text-stone-700 hover:text-stone-900'
+                  ? 'bg-white text-slate-900 font-semibold shadow-2xs'
+                  : 'font-medium text-slate-500 hover:text-slate-900'
               }`}
             >
-              HACİM
+              Hacim
             </button>
-            </div>
+          </div>
         </div>
       </div>
 
       {/* ========================================================================= */}
-      {/* 2. PİYASA BAROMETRESİ: 3 SÜTUNLU TEMİZ VE KISA METRİK                     */}
+      {/* 2. PİYASA BAROMETRESİ: 3 KARTLIK ÖZET                                      */}
       {/* ========================================================================= */}
       <div
         role="button"
@@ -763,54 +804,76 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({ refreshNon
             setActiveTab('analytics');
           })
         }
-        className="grid grid-cols-3 gap-2 text-stone-900 cursor-pointer animate-sheetUp [animation-delay:60ms] lg:grid-cols-1 lg:self-start"
+        className="grid grid-cols-3 gap-2 text-slate-900 cursor-pointer animate-sheetUp [animation-delay:60ms] lg:grid-cols-1 lg:gap-2.5 lg:self-start"
         title="Tüm Analizleri Aç"
       >
-        <div className="bg-white border-2 border-stone-900 rounded-md p-2 shadow-hard-xs hover:bg-stone-50 transition-colors">
-          <div className="flex items-center justify-between mb-0.5">
-            <span className="text-[9px] font-bold text-stone-500 uppercase">
-              DUYGU
+        <div className="forced-border-fallback bg-white border border-slate-200 rounded-xl p-3 sm:p-3.5 shadow-xs hover:border-slate-300 transition-colors min-w-0">
+          <div className="flex items-center justify-between gap-1 mb-1">
+            <span className="text-[11px] font-medium text-slate-500 truncate">
+              <span className="sm:hidden">Duygu</span>
+              <span className="hidden sm:inline">Piyasa Duygusu</span>
             </span>
             <span
-              className={`w-2 h-2 rounded-full border border-stone-900 ${
-                fngData.value >= 60 ? 'bg-emerald-500' : fngData.value <= 40 ? 'bg-rose-500' : 'bg-amber-400'
+              className={`w-2 h-2 rounded-full shrink-0 ${
+                resolvedFng.value >= 60 ? 'bg-emerald-500' : resolvedFng.value <= 40 ? 'bg-rose-500' : 'bg-amber-500'
               }`}
             />
           </div>
-          <div className="text-xs font-black text-stone-900 truncate">
-            {fngData.value} // {fngData.classification.toUpperCase()}
+          <div className="text-xs sm:text-sm font-semibold text-slate-900 truncate tabular-nums">
+            {resolvedFng.value} · {resolvedFng.classification}
           </div>
         </div>
 
-        <div className="bg-white border-2 border-stone-900 rounded-md p-2 shadow-hard-xs hover:bg-stone-50 transition-colors">
-          <div className="flex items-center justify-between mb-0.5">
-            <span className="text-[9px] font-bold text-stone-500 uppercase">
-              DOMİNANS
+        <div className="forced-border-fallback bg-white border border-slate-200 rounded-xl p-3 sm:p-3.5 shadow-xs hover:border-slate-300 transition-colors min-w-0">
+          <div className="flex items-center justify-between gap-1 mb-1">
+            <span className="text-[11px] font-medium text-slate-500 truncate">
+              <span className="sm:hidden">Dominans</span>
+              <span className="hidden sm:inline">BTC Dominansı</span>
             </span>
-            <PieChart className="w-3 h-3 text-stone-500" />
+            <PieChart className="w-3.5 h-3.5 text-slate-400 stroke-[1.75] shrink-0" />
           </div>
-          <div className="text-xs font-black text-stone-900">
-            %{btcDomi.toFixed(1)}
+          <div className="text-xs sm:text-sm font-semibold text-slate-900 tabular-nums">
+            {resolvedBtcDomi !== null ? `%${resolvedBtcDomi.toFixed(1)}` : '—'}
           </div>
         </div>
 
-        <div className="bg-white border-2 border-stone-900 rounded-md p-2 shadow-hard-xs hover:bg-stone-50 transition-colors">
-          <div className="flex items-center justify-between mb-0.5">
-            <span className="text-[9px] font-bold text-stone-500 uppercase">
-              FONLAMA
+        <div className="forced-border-fallback bg-white border border-slate-200 rounded-xl p-3 sm:p-3.5 shadow-xs hover:border-slate-300 transition-colors min-w-0">
+          <div className="flex items-center justify-between gap-1 mb-1">
+            <span className="text-[11px] font-medium text-slate-500 truncate">
+              <span className="sm:hidden">Fonlama</span>
+              <span className="hidden sm:inline">Fonlama Oranı</span>
             </span>
-            <Activity className="w-3 h-3 text-stone-500" />
+            <Activity className="w-3.5 h-3.5 text-slate-400 stroke-[1.75] shrink-0" />
           </div>
-          <div className="text-xs font-black text-emerald-700 truncate">
-            %+0.010 // BOĞA
+          <div
+            className={`text-xs sm:text-sm font-semibold tabular-nums ${
+              !resolvedFunding
+                ? 'text-slate-500'
+                : resolvedFunding.status === 'bullish'
+                ? 'text-emerald-700'
+                : resolvedFunding.status === 'overheated' || resolvedFunding.status === 'bearish'
+                ? 'text-rose-700'
+                : 'text-slate-700'
+            }`}
+          >
+            {resolvedFunding ? (
+              <>
+                <span>
+                  %{resolvedFunding.ratePercent >= 0 ? '+' : ''}{resolvedFunding.ratePercent.toFixed(3)}
+                </span>
+                <span className="hidden sm:inline"> · {resolvedFunding.label}</span>
+              </>
+            ) : (
+              '—'
+            )}
           </div>
         </div>
       </div>
 
       {/* ========================================================================= */}
-      {/* 3. KİŞİSEL CÜZDAN & VARLIKLAR (TOPLULUK KORUMASI / AKORDİYON KASA)         */}
+      {/* 3. KİŞİSEL CÜZDAN & VARLIKLAR (AKORDİYON KASA)                             */}
       {/* ========================================================================= */}
-      <div className="space-y-2.5 animate-sheetUp [animation-delay:120ms] lg:col-span-2">
+      <div className="space-y-3 animate-sheetUp [animation-delay:120ms] lg:col-span-2">
         {/* Accordion Privacy Trigger Bar */}
         <button
           type="button"
@@ -818,25 +881,28 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({ refreshNon
             triggerHaptic('medium');
             setIsWalletExpanded((prev) => !prev);
           }}
-          className="w-full bg-white border-2 border-stone-900 rounded-lg p-3 shadow-hard btn-hard cursor-pointer flex items-center justify-between transition-all"
+          className="forced-border-fallback w-full min-h-13 bg-white border border-slate-200 rounded-2xl px-4 py-3 shadow-xs hover:border-slate-300 cursor-pointer flex items-center justify-between transition-colors"
         >
-          <div className="flex items-center gap-2.5">
-            <div className={`p-1.5 rounded border border-stone-900 ${isWalletExpanded ? 'bg-amber-300 text-stone-900' : 'bg-stone-900 text-amber-300'}`}>
-              <Wallet className="w-4 h-4 stroke-2.5" />
+          <div className="flex items-center gap-3">
+            <div className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${isWalletExpanded ? 'bg-blue-600 text-white' : 'bg-slate-900 text-white'}`}>
+              <Wallet className="w-4 h-4 stroke-[1.75]" />
             </div>
-            <span className="text-xs font-black text-stone-900 uppercase tracking-wider">
-              CÜZDAN & VARLIKLAR
+            <span className="text-sm font-semibold text-slate-900">
+              Cüzdan & Varlıklar
             </span>
           </div>
 
-          <div className="flex items-center gap-1.5">
-            <span className="text-[10px] font-black px-2 py-0.5 rounded bg-[#ede8dd] border border-stone-900 text-stone-800">
-              {isWalletExpanded ? 'GİZLE' : 'GÖSTER'}
+          <div className="flex items-center gap-2">
+            <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 tabular-nums">
+              {portfolio.length} Varlık
+            </span>
+            <span className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${isWalletExpanded ? 'bg-blue-50 text-blue-700' : 'bg-slate-100 text-slate-700'}`}>
+              {isWalletExpanded ? 'Gizle' : 'Göster'}
             </span>
             {isWalletExpanded ? (
-              <ChevronUp className="w-4 h-4 stroke-2.5 text-stone-800" />
+              <ChevronUp className="w-4 h-4 text-slate-500 stroke-[1.75]" />
             ) : (
-              <ChevronDown className="w-4 h-4 stroke-2.5 text-stone-800" />
+              <ChevronDown className="w-4 h-4 text-slate-500 stroke-[1.75]" />
             )}
           </div>
         </button>
@@ -859,14 +925,14 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({ refreshNon
                   setActiveTab('portfolio');
                 })
               }
-              className="bg-white border-2 border-stone-900 rounded-lg p-3.5 shadow-hard btn-hard cursor-pointer relative transition-all flex flex-col justify-between"
+              className="forced-border-fallback bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs hover:border-slate-300 cursor-pointer relative transition-colors flex flex-col justify-between"
             >
               <div>
                 <div className="flex items-center justify-between mb-2">
-                  <div className="flex items-center gap-1.5 text-stone-700">
-                    <ShieldCheck className="w-4 h-4 text-emerald-600 stroke-2.5" />
-                    <span className="text-xs font-black uppercase tracking-wider">
-                      NET PORTFÖY DEĞERİ
+                  <div className="flex items-center gap-2 text-slate-700">
+                    <ShieldCheck className="w-4 h-4 text-emerald-600 stroke-[1.75]" />
+                    <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                      Net Portföy Değeri
                     </span>
                   </div>
 
@@ -881,72 +947,97 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({ refreshNon
                         toggleHideBalances();
                       }}
                       title={hideBalances ? 'Bakiyeleri Göster' : 'Bakiyeleri Gizle'}
-                      className={`flex items-center justify-center p-1 rounded border border-stone-900 shadow-hard-xs transition-colors cursor-pointer ${
+                      aria-label={hideBalances ? 'Bakiyeleri Göster' : 'Bakiyeleri Gizle'}
+                      className={`flex min-h-9 min-w-9 items-center justify-center p-1.5 rounded-lg border transition-colors cursor-pointer ${
                         hideBalances
-                          ? 'bg-amber-300 text-stone-900'
-                          : 'bg-[#ede8dd] hover:bg-stone-200 text-stone-700'
+                          ? 'bg-blue-50 border-blue-200 text-blue-700'
+                          : 'bg-slate-50 border-slate-200 hover:bg-slate-100 text-slate-600'
                       }`}
                     >
                       {hideBalances ? (
-                        <EyeOff className="w-3.5 h-3.5 stroke-2.5" />
+                        <EyeOff className="w-3.5 h-3.5 stroke-[1.75]" />
                       ) : (
-                        <Eye className="w-3.5 h-3.5 stroke-2.5" />
+                        <Eye className="w-3.5 h-3.5 stroke-[1.75]" />
                       )}
                     </button>
                   </div>
                 </div>
 
-                {/* Primary TRY & Secondary USD Clean Balances */}
-                <div className="py-2.5">
-                  <div className="text-3xl sm:text-4xl font-black text-stone-900 tracking-tight">
-                    {hideBalances
-                      ? '••••••••'
-                      : formatBalance(totalUSD, 0)}
+                {/* Primary & Secondary Clean Balances + Unrealized PnL % */}
+                <div className="py-2">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <span className="text-3xl sm:text-4xl font-semibold text-slate-900 tracking-tight tabular-nums">
+                      {hideBalances
+                        ? '••••••••'
+                        : formatBalance(totalUSD, 0)}
+                    </span>
+                    {!hideBalances && portfolioValuation.totalCostUsd > 0 && (
+                      <span
+                        className={`inline-flex items-center gap-0.5 text-xs font-semibold px-2 py-0.5 rounded-md border tabular-nums ${
+                          portfolioValuation.pnlUsd >= 0
+                            ? 'bg-emerald-50 border-emerald-200/80 text-emerald-700'
+                            : 'bg-rose-50 border-rose-200/80 text-rose-700'
+                        }`}
+                      >
+                        {portfolioValuation.pnlUsd >= 0 ? (
+                          <ArrowUpRight className="w-3.5 h-3.5 stroke-[2]" />
+                        ) : (
+                          <ArrowDownRight className="w-3.5 h-3.5 stroke-[2]" />
+                        )}
+                        {formatPercentage(portfolioValuation.pnlPercent)}
+                      </span>
+                    )}
                   </div>
-                  <p className="text-sm font-bold text-stone-500 mt-1">
+                  <p className="text-sm font-medium text-slate-500 mt-1 tabular-nums">
                     {hideBalances
                       ? '••••••'
-                      : `≈ ${formatUsd(totalUSD, 0)}`}
+                      : `≈ ${formatSecondary(totalUSD, 0)}`}
                   </p>
                 </div>
               </div>
 
-              <div className="pt-2.5 border-t-2 border-stone-900/10 flex items-center justify-between text-[11px] text-stone-500 font-bold">
+              <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500 font-medium">
                 <span>{portfolio.length} Varlık Kayıtlı</span>
-                <span className="text-stone-900 font-black">CÜZDAN DETAYI ➔</span>
+                <span className="inline-flex items-center gap-1 text-blue-600 font-semibold">
+                  <span>Cüzdan Detayı</span>
+                  <ChevronRight className="w-3.5 h-3.5 stroke-[1.75]" />
+                </span>
               </div>
             </div>
 
             {/* VARLIKLARIM (TOP 5 LİSTE) */}
-            <div className="bg-white border-2 border-stone-900 rounded-lg shadow-hard overflow-hidden">
-              <div className="flex items-center justify-between px-3 py-2 border-b-2 border-stone-900 bg-[#ede8dd]">
-                <div className="flex items-center gap-1.5">
-                  <TrendingUp className="w-4 h-4 stroke-2.5" />
-                  <span className="text-xs font-black uppercase tracking-wider">
-                    VARLIKLARIM ({sortedHoldings.length})
+            <div className="forced-border-fallback bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+              <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 bg-slate-50/70">
+                <div className="flex items-center gap-2">
+                  <TrendingUp className="w-4 h-4 text-slate-600 stroke-[1.75]" />
+                  <span className="text-xs font-semibold uppercase tracking-wider text-slate-700">
+                    Varlıklarım ({sortedHoldings.length})
                   </span>
                 </div>
 
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-2">
                   <button
+                    type="button"
                     onClick={() => {
                       triggerHaptic('medium');
                       setIsAddModalOpen(true);
                     }}
-                    className="p-1 px-2 rounded bg-amber-300 border border-stone-900 hover:bg-amber-400 text-stone-900 text-[10px] font-black shadow-hard-xs btn-hard flex items-center gap-0.5 cursor-pointer"
+                    className="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-2xs transition-colors flex items-center gap-1 cursor-pointer active:scale-[0.98]"
                   >
-                    <Plus className="w-3 h-3 stroke-3" />
-                    <span>EKLE</span>
+                    <Plus className="w-3.5 h-3.5 stroke-[2]" />
+                    <span>Ekle</span>
                   </button>
 
                   <button
+                    type="button"
                     onClick={() => {
                       triggerHaptic('light');
                       setActiveTab('portfolio');
                     }}
-                    className="p-1 px-2 rounded bg-white border border-stone-900 hover:bg-stone-200 text-stone-900 text-[10px] font-black shadow-hard-xs btn-hard cursor-pointer"
+                    className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors inline-flex items-center gap-0.5 cursor-pointer"
                   >
-                    TÜMÜ ➔
+                    <span>Tümü</span>
+                    <ChevronRight className="w-3.5 h-3.5 stroke-[1.75]" />
                   </button>
                 </div>
               </div>
@@ -954,18 +1045,19 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({ refreshNon
               {/* Assets List Content */}
               {sortedHoldings.length === 0 ? (
                 <div className="p-6 text-center">
-                  <p className="text-xs font-bold text-stone-500 mb-2">
+                  <p className="text-xs font-medium text-slate-500 mb-3">
                     Henüz portföyünüze varlık eklemediniz.
                   </p>
                   <button
+                    type="button"
                     onClick={() => setIsAddModalOpen(true)}
-                    className="px-3 py-1.5 bg-amber-300 border-2 border-stone-900 rounded text-xs font-black shadow-hard-sm btn-hard cursor-pointer"
+                    className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold shadow-xs transition-colors cursor-pointer"
                   >
                     + İlk Varlığını Ekle
                   </button>
                 </div>
               ) : (
-                <div className="divide-y-2 divide-stone-900/10">
+                <div className="divide-y divide-slate-100">
                   {sortedHoldings.slice(0, 5).map((item) => {
                     const { base } = cleanSymbol(item.symbol);
                     const assetAllocationPercent =
@@ -978,48 +1070,48 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({ refreshNon
                           triggerHaptic('light');
                           setSelectedCoinForChart(item.symbol);
                         }}
-                        className="px-3.5 py-2.5 hover:bg-stone-50 cursor-pointer flex items-center justify-between transition-colors group"
+                        className="px-4 py-3 hover:bg-slate-50 cursor-pointer flex items-center justify-between transition-colors group"
                       >
                         {/* Left: Avatar, Name & Coin USD Unit Price */}
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <div className="w-8 h-8 rounded-md bg-stone-900 text-amber-300 border-2 border-stone-900 flex items-center justify-center font-black text-xs shadow-hard-xs shrink-0">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="w-9 h-9 rounded-lg bg-slate-100 text-slate-800 border border-slate-200/80 flex items-center justify-center font-semibold text-xs shrink-0">
                             {base.substring(0, 3)}
                           </div>
                           <div className="min-w-0">
-                            <div className="flex items-baseline gap-1.5">
-                              <span className="text-xs font-black text-stone-900 truncate">
+                            <div className="flex items-baseline gap-2">
+                              <span className="text-sm font-semibold text-slate-900 truncate">
                                 {base}
                               </span>
-                              <span className="text-[10px] font-bold text-stone-500">
+                              <span className="text-[11px] font-medium text-slate-500 tabular-nums">
                                 {formatUsd(item.livePriceUSD)}
                               </span>
                             </div>
-                            <div className="text-[11px] font-bold text-stone-600 truncate">
+                            <div className="text-xs font-medium text-slate-500 truncate tabular-nums">
                               {hideBalances ? '••••' : item.amount} {base}
                             </div>
                           </div>
                         </div>
 
                         {/* Right: Holding Total Value in TRY with USD conversion */}
-                        <div className="text-right shrink-0">
-                          <div className="text-xs font-black text-stone-900">
+                        <div className="text-right shrink-0 tabular-nums">
+                          <div className="text-sm font-semibold text-slate-900">
                             {hideBalances
                               ? '••••••'
                               : formatBalance(item.valUSD)}
                           </div>
-                          <div className="flex items-center justify-end gap-1.5 mt-0.5">
-                            <span className="text-[10px] font-bold text-stone-500">
+                          <div className="flex items-center justify-end gap-2 mt-0.5">
+                            <span className="text-[11px] font-medium text-slate-500">
                               {hideBalances
                                 ? '••'
-                                : `≈ ${formatUsd(item.valUSD)}`}
+                                : `≈ ${formatSecondary(item.valUSD)}`}
                             </span>
-                            <div className="w-10 h-1.5 bg-stone-200 border border-stone-900 rounded-full overflow-hidden">
+                            <div className="w-10 h-1.5 bg-slate-100 rounded-full overflow-hidden">
                               <div
-                                className="h-full bg-stone-900"
-                                style={{ width: `${Math.min(100, Math.max(3, assetAllocationPercent))}%` }}
+                                className="h-full bg-blue-600 rounded-full"
+                                style={{ width: `${Math.min(100, Math.max(4, assetAllocationPercent))}%` }}
                               />
                             </div>
-                            <span className="text-[10px] font-bold text-stone-600 min-w-6.5 text-right">
+                            <span className="text-[11px] font-medium text-slate-600 min-w-7 text-right">
                               %{assetAllocationPercent.toFixed(0)}
                             </span>
                           </div>

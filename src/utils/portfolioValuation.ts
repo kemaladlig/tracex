@@ -96,7 +96,7 @@ export const quoteToUsd = (
   if (quote === 'EUR') {
     const usdEurRate = getNumericPrice(prices.EURUSDT);
     const eurRate = isPositiveFinite(usdEurRate) ? usdEurRate : rates.eurRate;
-    return isPositiveFinite(eurRate) ? 1 / eurRate : 0;
+    return isPositiveFinite(eurRate) ? eurRate : 0;
   }
 
   const directRate = getNumericPrice(prices[`${quote}USDT`]);

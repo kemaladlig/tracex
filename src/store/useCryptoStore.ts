@@ -3,10 +3,12 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 import { priceToUsd } from '../utils/portfolioValuation';
 import type {
   ConnectionStatus,
+  Currency,
   MarketAnalyticsData,
   PortfolioAsset,
   PortfolioBackupData,
   PortfolioGroup,
+  PriceAlert,
   TabType,
   TickerData,
 } from '../types/crypto';
@@ -18,7 +20,9 @@ interface CryptoState {
   activeGroupId: string;
   portfolio: PortfolioAsset[];
   hideBalances: boolean;
+  displayCurrency: Currency;
   realizedPnL: number;
+  priceAlerts: PriceAlert[];
 
   // Realtime Data (Memory only)
   tickers: Record<string, TickerData>;
@@ -28,6 +32,7 @@ interface CryptoState {
   activeTab: TabType;
   selectedCoinForChart: string | null;
   connectionStatus: ConnectionStatus;
+  recentTriggeredAlerts: PriceAlert[];
 
   activeMarketSymbols: string[];
   setActiveMarketSymbols: (symbols: string[]) => void;
@@ -50,6 +55,7 @@ interface CryptoState {
   moveWatchlistItem: (symbol: string, direction: 'up' | 'down') => void;
   reorderWatchlist: (sourceIndex: number, targetIndex: number) => void;
   addPortfolioAsset: (asset: Omit<PortfolioAsset, 'id' | 'timestamp'>) => void;
+  updatePortfolioAsset: (id: string, updates: { amount: number; buyPrice: number }) => void;
   bulkAddPortfolioAssets: (assets: Omit<PortfolioAsset, 'id' | 'timestamp'>[]) => void;
   sellPortfolioAsset: (id: string, sellAmount: number, sellPrice: number) => { pnl: number; success: boolean };
   removePortfolioAsset: (id: string) => void;
@@ -62,6 +68,15 @@ interface CryptoState {
   setSelectedCoinForChart: (symbol: string | null) => void;
   setConnectionStatus: (status: ConnectionStatus) => void;
   toggleHideBalances: () => void;
+  setDisplayCurrency: (currency: Currency) => void;
+  toggleDisplayCurrency: () => void;
+
+  // Price Alert Actions
+  addPriceAlert: (symbol: string, targetPrice: number, condition: 'above' | 'below') => void;
+  removePriceAlert: (id: string) => void;
+  triggerPriceAlerts: (ids: string[]) => void;
+  dismissTriggeredAlert: (id: string) => void;
+  clearTriggeredAlerts: () => void;
 }
 
 const DEFAULT_WATCHLIST = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'USDTTRY'];
@@ -137,7 +152,9 @@ export const useCryptoStore = create<CryptoState>()(
       activeGroupId: 'group-main',
       portfolio: DEFAULT_INITIAL_ASSETS,
       hideBalances: false,
+      displayCurrency: 'TRY',
       realizedPnL: 0,
+      priceAlerts: [],
       tickers: initialCachedTickers,
       tryRate: initialCachedTickers['USDTTRY']?.price || 38.65,
       eurRate: 1.08,
@@ -145,11 +162,75 @@ export const useCryptoStore = create<CryptoState>()(
       activeTab: 'home',
       selectedCoinForChart: null,
       connectionStatus: 'connecting',
+      recentTriggeredAlerts: [],
       activeMarketSymbols: [],
       setActiveMarketSymbols: (activeMarketSymbols) => set({ activeMarketSymbols }),
 
       setAnalyticsData: (analyticsData) => set({ analyticsData }),
       toggleHideBalances: () => set((state) => ({ hideBalances: !state.hideBalances })),
+      setDisplayCurrency: (displayCurrency) => set({ displayCurrency }),
+      toggleDisplayCurrency: () =>
+        set((state) => ({ displayCurrency: state.displayCurrency === 'TRY' ? 'USD' : 'TRY' })),
+
+      addPriceAlert: (rawSymbol, targetPrice, condition) => {
+        const symbol = rawSymbol.trim().toUpperCase();
+        if (!symbol || !Number.isFinite(targetPrice) || targetPrice <= 0) return;
+        const alert: PriceAlert = {
+          id: `alert-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+          symbol,
+          targetPrice,
+          condition,
+          createdAt: Date.now(),
+        };
+        set((state) => ({ priceAlerts: [alert, ...state.priceAlerts] }));
+      },
+
+      removePriceAlert: (id) => {
+        set((state) => ({
+          priceAlerts: state.priceAlerts.filter((a) => a.id !== id),
+          recentTriggeredAlerts: state.recentTriggeredAlerts.filter((a) => a.id !== id),
+        }));
+      },
+
+      triggerPriceAlerts: (ids) => {
+        if (!ids || ids.length === 0) return;
+        const idSet = new Set(ids);
+        const now = Date.now();
+        set((state) => {
+          const newlyTriggered: PriceAlert[] = [];
+          const nextAlerts = state.priceAlerts.map((alert) => {
+            if (idSet.has(alert.id) && !alert.triggeredAt) {
+              const updated = { ...alert, triggeredAt: now };
+              newlyTriggered.push(updated);
+              return updated;
+            }
+            return alert;
+          });
+          if (newlyTriggered.length === 0) return state;
+          const existingIds = new Set(state.recentTriggeredAlerts.map((a) => a.id));
+          const mergedRecent = [
+            ...newlyTriggered.filter((a) => !existingIds.has(a.id)),
+            ...state.recentTriggeredAlerts,
+          ].slice(0, 5);
+          return {
+            priceAlerts: nextAlerts,
+            recentTriggeredAlerts: mergedRecent,
+          };
+        });
+      },
+
+      dismissTriggeredAlert: (id) => {
+        set((state) => ({
+          recentTriggeredAlerts: state.recentTriggeredAlerts.filter((a) => a.id !== id),
+        }));
+      },
+
+      clearTriggeredAlerts: () => {
+        set((state) => ({
+          priceAlerts: state.priceAlerts.filter((a) => !a.triggeredAt),
+          recentTriggeredAlerts: [],
+        }));
+      },
 
       addToWatchlist: (rawSymbol: string) => {
         const symbol = rawSymbol.trim().toUpperCase();
@@ -286,6 +367,7 @@ export const useCryptoStore = create<CryptoState>()(
           groups: state.portfolioGroups,
           activeGroupId: state.activeGroupId,
           watchlist: state.watchlist,
+          priceAlerts: state.priceAlerts,
         };
       },
 
@@ -326,6 +408,18 @@ export const useCryptoStore = create<CryptoState>()(
           : validGroups[0].id;
 
         const activeGroup = validGroups.find((g) => g.id === targetActiveId) || validGroups[0];
+        const validAlerts = Array.isArray(backup.priceAlerts)
+          ? backup.priceAlerts.filter(
+              (a): a is PriceAlert =>
+                Boolean(a) &&
+                typeof a.id === 'string' &&
+                typeof a.symbol === 'string' &&
+                typeof a.targetPrice === 'number' &&
+                Number.isFinite(a.targetPrice) &&
+                a.targetPrice > 0 &&
+                (a.condition === 'above' || a.condition === 'below')
+            )
+          : null;
 
         set((state) => ({
           portfolioGroups: validGroups,
@@ -335,6 +429,7 @@ export const useCryptoStore = create<CryptoState>()(
           watchlist: Array.isArray(backup.watchlist) && backup.watchlist.length > 0
             ? backup.watchlist
             : state.watchlist,
+          priceAlerts: validAlerts ?? state.priceAlerts,
         }));
 
         return {
@@ -390,7 +485,7 @@ export const useCryptoStore = create<CryptoState>()(
             ...assetData,
             id: `asset-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
             symbol: cleanSymbol,
-            costBasisUsd: assetData.amount > 0 ? incomingUnitCostUsd / assetData.amount : incomingUnitCostUsd,
+            costBasisUsd: incomingUnitCostUsd,
             timestamp: Date.now(),
           };
           updatedPortfolio = [newAsset, ...currentPortfolio];
@@ -412,6 +507,42 @@ export const useCryptoStore = create<CryptoState>()(
             portfolioGroups: updatedGroups,
           });
         }
+      },
+
+      updatePortfolioAsset: (id, updates) => {
+        if (!Number.isFinite(updates.amount) || updates.amount <= 0) return;
+        if (!Number.isFinite(updates.buyPrice) || updates.buyPrice <= 0) return;
+
+        set((state) => {
+          const target = state.portfolio.find((asset) => asset.id === id);
+          if (!target) return state;
+
+          const updatedUnitCostUsd = priceToUsd(target.symbol, updates.buyPrice, state.tickers, {
+            tryRate: state.tryRate,
+            eurRate: state.eurRate,
+          });
+
+          const updatedPortfolio = state.portfolio.map((asset) =>
+            asset.id === id
+              ? {
+                  ...asset,
+                  amount: updates.amount,
+                  buyPrice: updates.buyPrice,
+                  costBasisUsd: updatedUnitCostUsd,
+                  timestamp: Date.now(),
+                }
+              : asset
+          );
+
+          const updatedGroups = state.portfolioGroups.map((g) =>
+            g.id === state.activeGroupId ? { ...g, assets: updatedPortfolio } : g
+          );
+
+          return {
+            portfolio: updatedPortfolio,
+            portfolioGroups: updatedGroups,
+          };
+        });
       },
 
       bulkAddPortfolioAssets: (incomingAssets) => {
@@ -670,12 +801,20 @@ export const useCryptoStore = create<CryptoState>()(
         activeGroupId: state.activeGroupId,
         portfolio: state.portfolio,
         hideBalances: state.hideBalances,
+        displayCurrency: state.displayCurrency,
         realizedPnL: state.realizedPnL,
+        priceAlerts: state.priceAlerts,
       }),
       onRehydrateStorage: () => (state) => {
         if (!state) return;
 
         try {
+          if (state.displayCurrency !== 'TRY' && state.displayCurrency !== 'USD') {
+            state.displayCurrency = 'TRY';
+          }
+          if (!Array.isArray(state.priceAlerts)) {
+            state.priceAlerts = [];
+          }
           // Auto-migration from flat portfolio to portfolioGroups
           if (!Array.isArray(state.portfolioGroups) || state.portfolioGroups.length === 0) {
             const assets = Array.isArray(state.portfolio) && state.portfolio.length > 0

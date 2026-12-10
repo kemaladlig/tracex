@@ -29,7 +29,6 @@ export const PullToRefresh: React.FC<PullToRefreshProps> = ({ onRefresh, childre
     const rawDelta = currentY - startYRef.current;
 
     if (rawDelta > 0 && window.scrollY <= 2) {
-      // Damped pull distance
       const distance = Math.min(MAX_PULL, Math.pow(rawDelta, 0.85) * 0.45);
       setPullDistance(distance);
     } else {
@@ -44,7 +43,7 @@ export const PullToRefresh: React.FC<PullToRefreshProps> = ({ onRefresh, childre
 
     if (pullDistance >= PULL_THRESHOLD) {
       setIsRefreshing(true);
-      setPullDistance(45); // Keep refresh indicator visible during fetch
+      setPullDistance(45);
       try {
         await onRefresh();
       } finally {
@@ -71,35 +70,35 @@ export const PullToRefresh: React.FC<PullToRefreshProps> = ({ onRefresh, childre
       onTouchEnd={handleTouchEnd}
       className="relative w-full"
     >
-      {/* Pull indicator stamp */}
+      {/* Pull indicator capsule */}
       <div
         style={{
           height: `${pullDistance}px`,
           opacity: pullDistance > 10 ? 1 : 0,
         }}
-        className="overflow-hidden flex items-center justify-center transition-[height] duration-75 ease-out font-mono"
+        className="overflow-hidden flex items-center justify-center transition-[height] duration-75 ease-out"
       >
-        <div className="flex items-center gap-1.5 px-3 py-1 bg-white border-2 border-stone-900 rounded-md shadow-hard-sm text-xs font-black text-stone-900">
+        <div className="flex items-center gap-2 px-3.5 py-1.5 bg-white border border-slate-200 rounded-full shadow-sm text-xs font-medium text-slate-700">
           {isRefreshing ? (
             <>
-              <RefreshCw className="w-3.5 h-3.5 text-amber-600 animate-spin" />
-              <span>GÜNCELLENİYOR...</span>
+              <RefreshCw className="w-3.5 h-3.5 text-blue-600 animate-spin" />
+              <span>Güncelleniyor...</span>
             </>
           ) : pullDistance >= PULL_THRESHOLD ? (
             <>
               <RefreshCw
-                className="w-3.5 h-3.5 text-emerald-700 transition-transform"
+                className="w-3.5 h-3.5 text-emerald-600 transition-transform"
                 style={{ transform: `rotate(${rotation}deg)` }}
               />
-              <span>BIRAKIN VE YENİLENSİN</span>
+              <span>Bırakın ve yenilensin</span>
             </>
           ) : (
             <>
               <ArrowDown
-                className="w-3.5 h-3.5 text-stone-600 transition-transform"
+                className="w-3.5 h-3.5 text-slate-500 transition-transform"
                 style={{ transform: `rotate(${rotation / 2}deg)` }}
               />
-              <span>AŞAĞI ÇEKİN</span>
+              <span>Yenilemek için çekin</span>
             </>
           )}
         </div>

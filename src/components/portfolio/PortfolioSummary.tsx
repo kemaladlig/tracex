@@ -14,12 +14,12 @@ interface PortfolioSummaryProps {
 }
 
 const ALLOCATION_PALETTE = [
-  'bg-amber-300',
-  'bg-emerald-300',
-  'bg-cyan-300',
-  'bg-purple-300',
-  'bg-rose-300',
-  'bg-stone-300',
+  'bg-blue-600',
+  'bg-emerald-500',
+  'bg-indigo-500',
+  'bg-amber-500',
+  'bg-cyan-500',
+  'bg-slate-400',
 ];
 
 export const PortfolioSummary: React.FC<PortfolioSummaryProps> = ({
@@ -32,7 +32,7 @@ export const PortfolioSummary: React.FC<PortfolioSummaryProps> = ({
   const valuation = usePortfolioValuation();
   const hideBalances = useCryptoStore((state) => state.hideBalances);
   const realizedPnL = useCryptoStore((state) => state.realizedPnL);
-  const { formatBalance, formatUsd } = useWalletDisplay();
+  const { formatBalance, formatSecondary } = useWalletDisplay();
 
   const totalCurrentValue = valuation.totalValueUsd;
   const totalCost = valuation.totalCostUsd;
@@ -49,20 +49,20 @@ export const PortfolioSummary: React.FC<PortfolioSummaryProps> = ({
   const isRealizedProfit = realizedPnL >= 0;
 
   return (
-    <div className="relative rounded-lg bg-white border-2 border-stone-900 p-4 mb-4 shadow-hard-lg font-mono">
+    <div className="forced-border-fallback relative rounded-2xl bg-white border border-slate-200 p-5 mb-4 shadow-xs">
       {/* Top Ledger Header */}
-      <div className="flex items-center justify-between pb-2.5 border-b-2 border-stone-900 mb-3">
-        <div className="flex items-center gap-2">
-          <div className="p-1 rounded bg-stone-900 text-amber-300 border border-stone-900 shadow-hard-sm">
-            <WalletCards className="w-4 h-4" />
+      <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-3.5">
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center shrink-0">
+            <WalletCards className="w-4 h-4 stroke-[1.75]" />
           </div>
-          <span className="text-xs font-black text-stone-900 uppercase tracking-wider">
-            NET PORTFÖY DEĞERİ
+          <span className="text-xs font-semibold uppercase tracking-wider text-slate-700">
+            Net Portföy Değeri
           </span>
         </div>
-        <div className="flex items-center gap-1">
-          <div className="flex items-center gap-1 text-[10px] text-stone-900 font-bold bg-stone-100 border border-stone-900 px-1.5 py-0.5 rounded shadow-hard-sm">
-            <ShieldCheck className="w-3 h-3 text-emerald-600" /> YEREL KASA
+        <div className="flex items-center gap-1 shrink-0">
+          <div className="flex items-center gap-1 text-[11px] text-emerald-700 font-medium bg-emerald-50 border border-emerald-200/80 px-2 py-0.5 rounded-full whitespace-nowrap">
+            <ShieldCheck className="w-3 h-3 text-emerald-600 stroke-[1.75] shrink-0" /> Yerel Kasa
           </div>
           <InfoBadge
             title="Cüzdan Güvenliği"
@@ -71,15 +71,15 @@ export const PortfolioSummary: React.FC<PortfolioSummaryProps> = ({
         </div>
       </div>
 
-      {/* Main Balance Display with Privacy Mode Support (TRY primary + USD reference) */}
-      <div className="mb-3">
-        <div className="flex items-center justify-between gap-2">
+      {/* Main Balance Display with Privacy Mode Support */}
+      <div className="mb-3.5">
+        <div className="flex items-start justify-between gap-2.5">
           <div>
-            <div className="text-3xl font-black tracking-tight text-stone-900">
+            <div className="text-3xl font-semibold tracking-tight text-slate-900 tabular-nums">
               {hideBalances ? '••••••••' : formatBalance(totalCurrentValue)}
             </div>
-            <p className="text-xs font-bold text-stone-500 mt-0.5">
-              {hideBalances ? '••••••' : `≈ ${formatUsd(totalCurrentValue)}`}
+            <p className="text-xs font-medium text-slate-500 mt-1 tabular-nums">
+              {hideBalances ? '••••••' : `≈ ${formatSecondary(totalCurrentValue)}`}
             </p>
           </div>
 
@@ -87,37 +87,39 @@ export const PortfolioSummary: React.FC<PortfolioSummaryProps> = ({
           <button
             type="button"
             onClick={onToggleDetails}
-            className="inline-flex items-center gap-1 text-[10px] font-black text-stone-800 bg-stone-100 hover:bg-stone-200 active:scale-95 border border-stone-900 px-2 py-1 rounded shadow-hard-xs cursor-pointer transition-colors"
+            className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200/70 px-2.5 py-1.5 rounded-lg cursor-pointer transition-colors shrink-0"
             title={showDetails ? 'Özeti ve varlık K/Z sadeleştir' : 'Açık K/Z ve tüm analiz detaylarını göster'}
           >
-            <span>{showDetails ? 'SADE GÖRÜNÜM' : 'DETAYLI ANALİZ'}</span>
+            <span>{showDetails ? 'Sade Görünüm' : 'Detaylı Analiz'}</span>
             {showDetails ? (
-              <ChevronUp className="w-3.5 h-3.5 stroke-2.5" />
+              <ChevronUp className="w-3.5 h-3.5 stroke-[1.75]" />
             ) : (
-              <ChevronDown className="w-3.5 h-3.5 stroke-2.5" />
+              <ChevronDown className="w-3.5 h-3.5 stroke-[1.75]" />
             )}
           </button>
         </div>
       </div>
 
-      {/* Collapsible Details Section: Open PnL, Realized PnL, Leaders, and Allocation Ruler */}
+      {/* Collapsible Details Section */}
       {showDetails && (
-        <div className="space-y-3 pt-2 border-t border-stone-200 animate-in fade-in duration-150">
+        <div className="space-y-3.5 pt-3 border-t border-slate-100 animate-tabEnter">
           {/* Open PnL & Realized PnL Row */}
           <div className="flex items-center justify-between gap-2 flex-wrap text-xs">
-            <div className="flex items-center gap-1.5">
-              <span className="text-xs text-stone-600 font-bold">Açık K/Z:</span>
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-slate-500 font-medium">Açık K/Z:</span>
               {hideBalances ? (
-                <span className="text-xs font-bold bg-stone-200 border border-stone-900 px-1.5 py-0.2 rounded">
+                <span className="text-xs font-semibold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md">
                   ••••••
                 </span>
               ) : (
                 <span
-                  className={`inline-flex items-center gap-0.5 text-xs font-black px-1.5 py-0.5 rounded border border-stone-900 ${
-                    isProfit ? 'bg-emerald-200 text-emerald-950' : 'bg-rose-200 text-rose-950'
+                  className={`inline-flex items-center gap-0.5 text-xs font-semibold px-2 py-0.5 rounded-md border tabular-nums ${
+                    isProfit
+                      ? 'bg-emerald-50 border-emerald-200/80 text-emerald-700'
+                      : 'bg-rose-50 border-rose-200/80 text-rose-700'
                   }`}
                 >
-                  {isProfit ? <ArrowUpRight className="w-3 h-3 stroke-3" /> : <ArrowDownRight className="w-3 h-3 stroke-3" />}
+                  {isProfit ? <ArrowUpRight className="w-3 h-3 stroke-[2]" /> : <ArrowDownRight className="w-3 h-3 stroke-[2]" />}
                   {formatBalance(totalPnL)} ({formatPercentage(totalPnLPercent)})
                 </span>
               )}
@@ -125,10 +127,12 @@ export const PortfolioSummary: React.FC<PortfolioSummaryProps> = ({
 
             {realizedPnL !== 0 && (
               <div className="flex items-center gap-1.5">
-                <span className="text-stone-500 font-bold text-[10px] uppercase">Realize:</span>
+                <span className="text-slate-500 font-medium text-[11px]">Realize:</span>
                 <span
-                  className={`text-[10px] font-bold px-1.5 py-0.5 rounded border border-stone-900 ${
-                    isRealizedProfit ? 'bg-emerald-100 text-emerald-900' : 'bg-rose-100 text-rose-900'
+                  className={`text-[11px] font-semibold px-2 py-0.5 rounded-md border tabular-nums ${
+                    isRealizedProfit
+                      ? 'bg-emerald-50 border-emerald-200/80 text-emerald-700'
+                      : 'bg-rose-50 border-rose-200/80 text-rose-700'
                   }`}
                 >
                   {formatBalance(realizedPnL)}
@@ -154,32 +158,32 @@ export const PortfolioSummary: React.FC<PortfolioSummaryProps> = ({
             if (!best || !worst || best.symbol === worst.symbol) return null;
 
             return (
-              <div className="grid grid-cols-2 gap-2">
-                <div className="p-2 bg-emerald-50 border border-stone-900 rounded shadow-hard-sm">
-                  <span className="text-[9px] font-bold text-emerald-900 uppercase flex items-center gap-1">
-                    <ArrowUpRight className="w-3 h-3 text-emerald-700 stroke-3" /> LİDER VARLIK
+              <div className="grid grid-cols-2 gap-2.5">
+                <div className="p-2.5 bg-emerald-50/50 border border-emerald-200/70 rounded-xl">
+                  <span className="text-[11px] font-semibold text-emerald-800 flex items-center gap-1">
+                    <ArrowUpRight className="w-3 h-3 text-emerald-600 stroke-[2]" /> Lider Varlık
                   </span>
-                  <div className="flex items-baseline justify-between mt-0.5">
-                    <span className="text-xs font-black text-stone-900">{best.symbol}</span>
-                    <span className="text-xs font-black text-emerald-700">
+                  <div className="flex items-baseline justify-between mt-1 tabular-nums">
+                    <span className="text-xs font-semibold text-slate-900">{best.symbol}</span>
+                    <span className="text-xs font-semibold text-emerald-700">
                       {best.pnlPercent >= 0 ? '+' : ''}
                       {best.pnlPercent.toFixed(1)}%
                     </span>
                   </div>
-                  <span className="text-[9px] text-stone-500 font-bold block">
+                  <span className="text-[11px] text-slate-500 font-medium block tabular-nums mt-0.5">
                     {best.pnlAmount >= 0 ? '+' : ''}
                     {formatBalance(best.pnlAmount)}
                   </span>
                 </div>
 
-                <div className="p-2 bg-rose-50 border border-stone-900 rounded shadow-hard-sm">
-                  <span className="text-[9px] font-bold text-rose-900 uppercase flex items-center gap-1">
-                    <ArrowDownRight className="w-3 h-3 text-rose-700 stroke-3" /> EN ÇOK GERİLEYEN
+                <div className="p-2.5 bg-rose-50/50 border border-rose-200/70 rounded-xl">
+                  <span className="text-[11px] font-semibold text-rose-800 flex items-center gap-1">
+                    <ArrowDownRight className="w-3 h-3 text-rose-600 stroke-[2]" /> En Çok Gerileyen
                   </span>
-                  <div className="flex items-baseline justify-between mt-0.5">
-                    <span className="text-xs font-black text-stone-900">{worst.symbol}</span>
+                  <div className="flex items-baseline justify-between mt-1 tabular-nums">
+                    <span className="text-xs font-semibold text-slate-900">{worst.symbol}</span>
                     <span
-                      className={`text-xs font-black ${
+                      className={`text-xs font-semibold ${
                         worst.pnlPercent >= 0 ? 'text-emerald-700' : 'text-rose-700'
                       }`}
                     >
@@ -187,7 +191,7 @@ export const PortfolioSummary: React.FC<PortfolioSummaryProps> = ({
                       {worst.pnlPercent.toFixed(1)}%
                     </span>
                   </div>
-                  <span className="text-[9px] text-stone-500 font-bold block">
+                  <span className="text-[11px] text-slate-500 font-medium block tabular-nums mt-0.5">
                     {worst.pnlAmount >= 0 ? '+' : ''}
                     {formatBalance(worst.pnlAmount)}
                   </span>
@@ -199,34 +203,34 @@ export const PortfolioSummary: React.FC<PortfolioSummaryProps> = ({
           {/* Asset Allocation Ruler Bar */}
           {assetValues.length > 0 && totalCurrentValue > 0 && !hideBalances && (
             <div className="pt-1">
-              <div className="flex items-center justify-between text-[10px] text-stone-600 font-bold uppercase mb-1">
+              <div className="flex items-center justify-between text-[11px] text-slate-500 font-medium mb-1.5">
                 <span>Varlık Dağılımı</span>
-                <span>{portfolio.length} Kalem</span>
+                <span className="tabular-nums">{portfolio.length} Kalem</span>
               </div>
 
-              {/* Segmented Ruler Bar with thick border */}
-              <div className="w-full h-3 rounded border-2 border-stone-900 overflow-hidden flex bg-stone-200 shadow-hard-sm">
+              {/* Segmented Ruler Bar */}
+              <div className="w-full h-2.5 rounded-full overflow-hidden flex gap-0.5 bg-slate-100">
                 {assetValues.map((asset, idx) => (
                   <div
                     key={asset.symbol}
                     style={{ width: `${Math.max(asset.percent, 2)}%` }}
-                    className={`${ALLOCATION_PALETTE[idx % ALLOCATION_PALETTE.length]} border-r border-stone-900 last:border-r-0`}
+                    className={`${ALLOCATION_PALETTE[idx % ALLOCATION_PALETTE.length]} first:rounded-l-full last:rounded-r-full`}
                     title={`${asset.symbol}: %${asset.percent.toFixed(1)}`}
                   />
                 ))}
               </div>
 
               {/* Asset percentage chips (top 7 by value) */}
-              <div className="flex flex-wrap items-center gap-2 mt-2">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 mt-2.5">
                 {assetValues.slice(0, 7).map((asset, idx) => (
-                  <div key={asset.symbol} className="flex items-center gap-1 text-[10px] font-bold">
+                  <div key={asset.symbol} className="flex items-center gap-1.5 text-[11px] font-medium tabular-nums">
                     <span
-                      className={`w-2 h-2 border border-stone-900 rounded-xs ${
+                      className={`w-2 h-2 rounded-full ${
                         ALLOCATION_PALETTE[idx % ALLOCATION_PALETTE.length]
                       }`}
                     />
-                    <span className="text-stone-900">{asset.symbol}</span>
-                    <span className="text-stone-500">%{asset.percent.toFixed(0)}</span>
+                    <span className="font-semibold text-slate-800">{asset.symbol}</span>
+                    <span className="text-slate-500">%{asset.percent.toFixed(0)}</span>
                   </div>
                 ))}
               </div>
@@ -236,37 +240,40 @@ export const PortfolioSummary: React.FC<PortfolioSummaryProps> = ({
       )}
 
       {/* Bottom Summary Stats & Add Button */}
-      <div className="flex items-center justify-between pt-3 border-t-2 border-stone-900 mt-2">
-        <div className="flex items-center gap-3 text-xs">
+      <div className="flex flex-col sm:flex-row lg:flex-col gap-3 pt-3.5 border-t border-slate-100 mt-3">
+        <div className="flex items-center justify-between sm:justify-start lg:justify-between gap-4 text-xs tabular-nums">
           <div>
-            <span className="text-stone-500 block text-[9px] uppercase font-bold">Toplam Maliyet</span>
-            <span className="text-stone-900 font-bold">
+            <span className="text-slate-500 block text-[11px] font-medium">Toplam Maliyet</span>
+            <span className="text-slate-900 font-semibold">
               {hideBalances ? '••••' : formatBalance(totalCost)}
             </span>
           </div>
           <div>
-            <span className="text-stone-500 block text-[9px] uppercase font-bold">Varlık</span>
-            <span className="text-stone-900 font-bold">{portfolio.length} Pozisyon</span>
+            <span className="text-slate-500 block text-[11px] font-medium">Varlık</span>
+            <span className="text-slate-900 font-semibold whitespace-nowrap">{portfolio.length} Pozisyon</span>
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-2 sm:ml-auto lg:ml-0">
           {onSmartImportClick && (
             <button
+              type="button"
               onClick={onSmartImportClick}
               title="Binance TR veya metin ile toplu içe aktar"
-              className="flex items-center gap-1 px-2.5 py-1.5 bg-stone-100 hover:bg-stone-200 active:scale-95 border-2 border-stone-900 text-stone-900 text-xs font-black rounded shadow-hard-sm btn-hard cursor-pointer"
+              className="flex-1 sm:flex-none lg:flex-1 flex items-center justify-center gap-1.5 min-h-10 px-3 py-1.5 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-xs font-semibold rounded-lg shadow-2xs transition-colors cursor-pointer whitespace-nowrap active:scale-[0.98]"
             >
-              <Zap className="w-3.5 h-3.5 fill-amber-400 text-stone-900" />
+              <Zap className="w-3.5 h-3.5 text-blue-600 stroke-[1.75] shrink-0" />
               <span>İçe Aktar</span>
             </button>
           )}
 
           <button
+            type="button"
             onClick={onAddClick}
-            className="flex items-center gap-1 px-3 py-1.5 bg-amber-300 hover:bg-amber-400 active:scale-95 border-2 border-stone-900 text-stone-900 text-xs font-black rounded shadow-hard-sm btn-hard cursor-pointer"
+            className="flex-1 sm:flex-none lg:flex-1 flex items-center justify-center gap-1.5 min-h-10 px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg shadow-xs transition-colors cursor-pointer whitespace-nowrap active:scale-[0.98]"
           >
-            <Plus className="w-3.5 h-3.5 stroke-3" /> Varlık Ekle
+            <Plus className="w-3.5 h-3.5 stroke-[2] shrink-0" />
+            <span>Varlık Ekle</span>
           </button>
         </div>
       </div>

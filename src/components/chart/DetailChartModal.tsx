@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState, useTransition, useCallback, useMemo } from 'react';
+import React, { Suspense, lazy, useEffect, useRef, useState, useTransition, useCallback, useMemo } from 'react';
 import {
   createChart,
   ColorType,
@@ -36,6 +36,8 @@ import {
   TrendingUp,
   Star,
   Search,
+  Bell,
+  Plus,
 } from 'lucide-react';
 import { useCryptoStore } from '../../store/useCryptoStore';
 import { usePortfolioValuation } from '../../hooks/usePortfolioPrices';
@@ -47,7 +49,12 @@ import {
   simpleMovingAverage,
 } from '../../utils/technicalIndicators';
 import { Modal } from '../common/Modal';
+import { PriceAlertsModal } from '../common/PriceAlertsModal';
 import { VolumeCandleSeriesView, type VolumeCandleData } from './volumeCandleSeries';
+
+const AddAssetModal = lazy(() =>
+  import('../portfolio/AddAssetModal').then((m) => ({ default: m.AddAssetModal }))
+);
 
 export type ModalChartType = 'candlestick' | 'heikin' | 'volume' | 'area';
 
@@ -146,29 +153,23 @@ const RailRow: React.FC<RailRowProps> = React.memo(function RailRow({
       onClick={() => onSwitch(symbol)}
       aria-pressed={isActive}
       title={`${symbol} grafiğine geç`}
-      className={`w-full flex items-center justify-between gap-2 pl-2 pr-3 py-2.5 text-left border-b border-b-stone-900/15 border-l-4 cursor-pointer transition-colors ${
+      className={`w-full flex items-center justify-between gap-2 pl-3 pr-3.5 py-2.5 text-left border-b border-b-slate-100 border-l-3 cursor-pointer transition-colors ${
         isActive
-          ? 'bg-stone-900 border-l-amber-400'
-          : 'bg-white border-l-transparent hover:bg-amber-50'
+          ? 'bg-blue-50/70 border-l-blue-600'
+          : 'bg-white border-l-transparent hover:bg-slate-50'
       }`}
     >
       <div className="min-w-0">
-        <div className={`text-xs font-black truncate ${isActive ? 'text-amber-300' : 'text-stone-900'}`}>
+        <div className={`text-xs font-semibold truncate ${isActive ? 'text-blue-950' : 'text-slate-900'}`}>
           {cleanSymbol(symbol).base}
         </div>
-        <div className={`text-[10px] font-bold tabular-nums ${isActive ? 'text-stone-400' : 'text-stone-500'}`}>
+        <div className={`text-[11px] font-medium tabular-nums ${isActive ? 'text-blue-700/80' : 'text-slate-500'}`}>
           {t ? formatCurrency(t.price, 'USD', 1) : '--'}
         </div>
       </div>
       <span
-        className={`text-[11px] font-black tabular-nums shrink-0 ${
-          up
-            ? isActive
-              ? 'text-emerald-300'
-              : 'text-emerald-700'
-            : isActive
-            ? 'text-rose-300'
-            : 'text-rose-700'
+        className={`text-xs font-semibold tabular-nums shrink-0 ${
+          up ? 'text-emerald-700' : 'text-rose-700'
         }`}
       >
         {t ? formatPercentage(pct) : '--'}
@@ -182,8 +183,21 @@ export const DetailChartModal: React.FC = () => {
   const setSelectedSymbol = useCryptoStore((state) => state.setSelectedCoinForChart);
   const ticker = useCryptoStore((state) => (selectedSymbol ? state.tickers[selectedSymbol] : undefined));
   const watchlist = useCryptoStore((state) => state.watchlist);
+  const toggleWatchlist = useCryptoStore((state) => state.toggleWatchlist);
   const portfolio = useCryptoStore((state) => state.portfolio);
+  const priceAlerts = useCryptoStore((state) => state.priceAlerts);
   const connectionStatus = useCryptoStore((state) => state.connectionStatus);
+
+  const isWatchlisted = selectedSymbol ? watchlist.includes(selectedSymbol.toUpperCase()) : false;
+  const activeSymbolAlerts = useMemo(
+    () =>
+      selectedSymbol
+        ? priceAlerts.filter(
+            (alert) => !alert.triggeredAt && alert.symbol.toUpperCase() === selectedSymbol.toUpperCase()
+          )
+        : [],
+    [priceAlerts, selectedSymbol]
+  );
 
   // Desktop rail: stable watchlist order — clicking a row never re-sorts the list
   const railFavorites = useMemo(
@@ -252,11 +266,13 @@ export const DetailChartModal: React.FC = () => {
     return true;
   });
   const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false);
+  const [isAlertModalOpen, setIsAlertModalOpen] = useState<boolean>(false);
+  const [isQuickAddOpen, setIsQuickAddOpen] = useState<boolean>(false);
   const settingsOpenRef = useRef<boolean>(false);
 
   useEffect(() => {
-    settingsOpenRef.current = isSettingsOpen;
-  }, [isSettingsOpen]);
+    settingsOpenRef.current = isSettingsOpen || isAlertModalOpen || isQuickAddOpen;
+  }, [isSettingsOpen, isAlertModalOpen, isQuickAddOpen]);
   const [showCostLine, setShowCostLine] = useState<boolean>(() => {
     try {
       const saved = localStorage.getItem(CHART_COST_LINE_KEY);
@@ -296,6 +312,7 @@ export const DetailChartModal: React.FC = () => {
   const costLineRef = useRef<PriceLineHandle | null>(null);
   const highLineRef = useRef<PriceLineHandle | null>(null);
   const lowLineRef = useRef<PriceLineHandle | null>(null);
+  const alertLinesRef = useRef<PriceLineHandle[]>([]);
 
   const rawCandlesRef = useRef<CandleItem[]>([]);
   const lastCandleRef = useRef<CandlestickData<UTCTimestamp> | null>(null);
@@ -364,20 +381,20 @@ export const DetailChartModal: React.FC = () => {
     }
 
     try {
-      // Peak Price Line (Green dashed, numeric price on scale, strictly NO label text as requested)
+      // Peak Price Line (Green dashed, numeric price on scale)
       highLineRef.current = activeSeries.createPriceLine({
         price: maxPrice,
-        color: '#16a34a',
+        color: '#059669',
         lineWidth: 1,
         lineStyle: LineStyle.Dashed,
         axisLabelVisible: true,
         title: '',
       });
 
-      // Low Price Line (Red dashed, numeric price on scale, strictly NO label text as requested)
+      // Low Price Line (Red dashed, numeric price on scale)
       lowLineRef.current = activeSeries.createPriceLine({
         price: minPrice,
-        color: '#dc2626',
+        color: '#e11d48',
         lineWidth: 1,
         lineStyle: LineStyle.Dashed,
         axisLabelVisible: true,
@@ -400,25 +417,26 @@ export const DetailChartModal: React.FC = () => {
     const container = chartContainerRef.current;
     container.innerHTML = '';
 
-    // Blueprint / Paper styled chart
+    // Clean institutional chart theme
     const chart = createChart(container, {
       layout: {
-        background: { type: ColorType.Solid, color: '#faf7f0' },
-        textColor: '#1c1917',
+        background: { type: ColorType.Solid, color: '#ffffff' },
+        textColor: '#475569',
+        fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, sans-serif',
       },
       grid: {
-        vertLines: { color: 'rgba(28, 25, 23, 0.08)' },
-        horzLines: { color: 'rgba(28, 25, 23, 0.08)' },
+        vertLines: { color: 'rgba(15, 23, 42, 0.05)' },
+        horzLines: { color: 'rgba(15, 23, 42, 0.05)' },
       },
       crosshair: {
         mode: 1,
       },
       rightPriceScale: {
-        borderColor: '#1c1917',
+        borderColor: '#e2e8f0',
         autoScale: true,
       },
       timeScale: {
-        borderColor: '#1c1917',
+        borderColor: '#e2e8f0',
         timeVisible: true,
         secondsVisible: false,
       },
@@ -450,12 +468,11 @@ export const DetailChartModal: React.FC = () => {
     // Candlestick Series (Serves both Klasik and Heikin-Ashi)
     try {
       candleSeries = chart.addSeries(CandlestickSeries, {
-        upColor: '#16a34a',
-        downColor: '#dc2626',
-        borderVisible: true,
-        borderColor: '#1c1917',
-        wickUpColor: '#16a34a',
-        wickDownColor: '#dc2626',
+        upColor: '#10b981',
+        downColor: '#ef4444',
+        borderVisible: false,
+        wickUpColor: '#10b981',
+        wickDownColor: '#ef4444',
         visible: chartType === 'candlestick' || chartType === 'heikin',
       });
     } catch {
@@ -482,9 +499,9 @@ export const DetailChartModal: React.FC = () => {
     // Area Series
     try {
       areaSeries = chart.addSeries(AreaSeries, {
-        lineColor: '#1c1917',
-        topColor: 'rgba(217, 119, 6, 0.35)',
-        bottomColor: 'rgba(217, 119, 6, 0.02)',
+        lineColor: '#2563eb',
+        topColor: 'rgba(37, 99, 235, 0.18)',
+        bottomColor: 'rgba(37, 99, 235, 0.0)',
         lineWidth: 2,
         visible: chartType === 'area',
       });
@@ -492,9 +509,9 @@ export const DetailChartModal: React.FC = () => {
       // eslint-disable-next-line @typescript-eslint/ban-ts-comment
       // @ts-expect-error fallback
       areaSeries = chart.addAreaSeries({
-        lineColor: '#1c1917',
-        topColor: 'rgba(217, 119, 6, 0.35)',
-        bottomColor: 'rgba(217, 119, 6, 0.02)',
+        lineColor: '#2563eb',
+        topColor: 'rgba(37, 99, 235, 0.18)',
+        bottomColor: 'rgba(37, 99, 235, 0.0)',
         lineWidth: 2,
         visible: chartType === 'area',
       });
@@ -528,7 +545,7 @@ export const DetailChartModal: React.FC = () => {
     // EMA & SMA Lines
     try {
       emaSeries = chart.addSeries(LineSeries, {
-        color: '#d97706',
+        color: '#2563eb',
         lineWidth: 2,
         title: 'EMA 20',
         visible: showEMA,
@@ -536,7 +553,7 @@ export const DetailChartModal: React.FC = () => {
       emaSeriesRef.current = emaSeries;
 
       smaSeries = chart.addSeries(LineSeries, {
-        color: '#2563eb',
+        color: '#f59e0b',
         lineWidth: 2,
         title: 'SMA 50',
         visible: showEMA,
@@ -640,7 +657,7 @@ export const DetailChartModal: React.FC = () => {
           const volumeData: HistogramData<UTCTimestamp>[] = data.map((d) => ({
             time: d.time as UTCTimestamp,
             value: d.volume ?? 0,
-            color: d.close >= d.open ? 'rgba(22, 163, 74, 0.45)' : 'rgba(220, 38, 38, 0.45)',
+            color: d.close >= d.open ? 'rgba(16, 185, 129, 0.28)' : 'rgba(239, 68, 68, 0.28)',
           }));
           volumeSeries.setData(volumeData);
         }
@@ -664,9 +681,10 @@ export const DetailChartModal: React.FC = () => {
           chart.timeScale().fitContent();
         }
 
-        // Calculate and display visible high / low price lines & portfolio cost line
+        // Calculate and display visible high / low price lines, portfolio cost line, and price alerts
         updateHighLowLines();
         updateCostLine();
+        updateAlertLines();
 
         setIsLoading(false);
       })
@@ -691,6 +709,7 @@ export const DetailChartModal: React.FC = () => {
       costLineRef.current = null;
       highLineRef.current = null;
       lowLineRef.current = null;
+      alertLinesRef.current = [];
       lastCandleRef.current = null;
       lastAreaPointRef.current = null;
     };
@@ -734,6 +753,44 @@ export const DetailChartModal: React.FC = () => {
     }
   }, [showCostLine, userAsset, userCostUsd]);
 
+  // Active Price Alert Lines on Chart
+  const updateAlertLines = useCallback(() => {
+    const activeSeries =
+      chartTypeRef.current === 'volume'
+        ? volumeCandleSeriesRef.current
+        : chartTypeRef.current === 'area'
+        ? areaSeriesRef.current
+        : candleSeriesRef.current;
+    if (!activeSeries) return;
+
+    for (const line of alertLinesRef.current) {
+      try {
+        candleSeriesRef.current?.removePriceLine(line);
+        areaSeriesRef.current?.removePriceLine(line);
+        volumeCandleSeriesRef.current?.removePriceLine(line);
+      } catch {
+        // Series might have changed
+      }
+    }
+    alertLinesRef.current = [];
+
+    for (const alert of activeSymbolAlerts) {
+      try {
+        const line = activeSeries.createPriceLine({
+          price: alert.targetPrice,
+          color: '#4f46e5',
+          lineWidth: 1,
+          lineStyle: LineStyle.Dashed,
+          axisLabelVisible: true,
+          title: alert.condition === 'above' ? 'ALARM ↑' : 'ALARM ↓',
+        });
+        alertLinesRef.current.push(line);
+      } catch (e) {
+        console.warn('Alert line update fallback:', e);
+      }
+    }
+  }, [activeSymbolAlerts]);
+
   // 2. Dynamic Series Visibility & Options: Toggles without tearing down the chart
   useEffect(() => {
     if (chartType === 'area') {
@@ -764,7 +821,8 @@ export const DetailChartModal: React.FC = () => {
     }
     updateHighLowLines();
     updateCostLine();
-  }, [chartType, updateHighLowLines, updateCostLine]);
+    updateAlertLines();
+  }, [chartType, updateHighLowLines, updateCostLine, updateAlertLines]);
 
   useEffect(() => {
     volumeSeriesRef.current?.applyOptions({ visible: showVolume });
@@ -782,6 +840,10 @@ export const DetailChartModal: React.FC = () => {
   useEffect(() => {
     updateCostLine();
   }, [showCostLine, userAsset, updateCostLine]);
+
+  useEffect(() => {
+    updateAlertLines();
+  }, [updateAlertLines]);
 
   const handleIntervalChange = (val: string) => {
     startTransition(() => {
@@ -1049,55 +1111,116 @@ export const DetailChartModal: React.FC = () => {
   const isPriceStale = !ticker || ticker.source === 'cache';
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-[#f4f0e6] animate-sheetUp font-mono">
+    <div className="fixed inset-0 z-50 flex flex-col bg-slate-50 animate-sheetUp">
       {/* Top Bar / Header */}
-      <div className="flex items-center justify-between px-4 py-3 border-b-2 border-stone-900 bg-[#ede8dd] pt-safe w-full max-w-400 mx-auto">
+      <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200 bg-white pt-safe w-full max-w-400 mx-auto">
         <div className="flex items-center gap-2.5 min-w-0">
           {/* Back Button (Primary navigation) */}
           <button
+            type="button"
             onClick={handleClose}
             title="Geri Dön"
-            className="p-1.5 rounded-md bg-white border-2 border-stone-900 hover:bg-stone-200 shadow-hard-sm btn-hard cursor-pointer shrink-0"
+            aria-label="Geri Dön"
+            className="min-h-10 min-w-10 p-2 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 transition-colors cursor-pointer shrink-0 flex items-center justify-center"
           >
-            <ArrowLeft className="w-4 h-4 stroke-3" />
+            <ArrowLeft className="w-4 h-4 stroke-[1.75]" />
           </button>
 
-          <div className="w-9 h-9 rounded-md bg-stone-900 text-amber-300 border-2 border-stone-900 flex items-center justify-center font-black text-sm shadow-hard-sm shrink-0">
+          <div className="w-9 h-9 rounded-lg bg-slate-900 text-white flex items-center justify-center font-semibold text-xs shrink-0">
             {base.substring(0, 3)}
           </div>
           <div className="min-w-0">
-            <div className="flex items-baseline gap-1 truncate">
-              <h2 className="text-base sm:text-lg font-black text-stone-900 tracking-tight">{base}</h2>
-              <span className="text-xs font-bold text-stone-500 tracking-wide">
+            <div className="flex items-baseline gap-1.5 truncate">
+              <h2 className="text-base sm:text-lg font-semibold text-slate-900 tracking-tight">{base}</h2>
+              <span className="text-xs font-medium text-slate-500">
                 / {quote}
               </span>
             </div>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0">
+          {/* Quick Portfolio Add */}
+          <button
+            type="button"
+            onClick={() => {
+              triggerHaptic('light');
+              setIsQuickAddOpen(true);
+            }}
+            className="min-h-10 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white shadow-2xs transition-colors cursor-pointer flex items-center gap-1 text-xs font-semibold active:scale-[0.98]"
+            title={`${base} portföye ekle`}
+            aria-label={`${base} portföye ekle`}
+          >
+            <Plus className="w-3.5 h-3.5 stroke-[2]" />
+            <span className="hidden min-[380px]:inline">Al</span>
+          </button>
+
+          {/* Price Alert Trigger */}
+          <button
+            type="button"
+            onClick={() => {
+              triggerHaptic('light');
+              setIsAlertModalOpen(true);
+            }}
+            className="min-h-10 min-w-10 p-2 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 transition-colors cursor-pointer relative flex items-center justify-center text-slate-700"
+            title={`${base} için fiyat alarmı kur`}
+            aria-label={`${base} fiyat alarmı`}
+          >
+            <Bell className="w-4 h-4 stroke-[1.75]" />
+            {activeSymbolAlerts.length > 0 && (
+              <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-indigo-600 ring-2 ring-white" />
+            )}
+          </button>
+
+          {/* Watchlist Favorite Toggle */}
+          <button
+            type="button"
+            onClick={() => {
+              triggerHaptic('light');
+              toggleWatchlist(selectedSymbol);
+            }}
+            className={`min-h-10 min-w-10 p-2 rounded-lg border transition-colors cursor-pointer flex items-center justify-center ${
+              isWatchlisted
+                ? 'bg-amber-50 border-amber-200 text-amber-500'
+                : 'bg-white border-slate-200 text-slate-400 hover:text-slate-700 hover:bg-slate-50'
+            }`}
+            title={isWatchlisted ? 'Favorilerden Çıkar' : 'Favorilere Ekle'}
+            aria-label={isWatchlisted ? `${base} favorilerden çıkar` : `${base} favorilere ekle`}
+            aria-pressed={isWatchlisted}
+          >
+            <Star
+              className={`w-4 h-4 ${
+                isWatchlisted ? 'fill-amber-400 text-amber-400' : 'stroke-current stroke-[1.75]'
+              }`}
+            />
+          </button>
+
           {/* Quick Settings Drawer Trigger */}
           <button
+            type="button"
             onClick={() => {
               triggerHaptic('light');
               setIsSettingsOpen(true);
             }}
-            className="p-1.5 rounded-md bg-white border-2 border-stone-900 hover:bg-stone-100 shadow-hard-sm btn-hard cursor-pointer relative flex items-center justify-center text-stone-900"
+            className="min-h-10 min-w-10 p-2 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 transition-colors cursor-pointer relative flex items-center justify-center text-slate-700"
             title="Grafik ve Gösterge Ayarları"
+            aria-label="Grafik ve Gösterge Ayarları"
           >
-            <SlidersHorizontal className="w-4 h-4 stroke-2.5" />
+            <SlidersHorizontal className="w-4 h-4 stroke-[1.75]" />
             {(showEMA || !showVolume || showCostLine || chartType !== 'candlestick') && (
-              <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-amber-400 border border-stone-900" />
+              <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-blue-600 ring-2 ring-white" />
             )}
           </button>
 
           {/* Desktop Close X */}
           <button
+            type="button"
             onClick={handleClose}
             title="Kapat"
-            className="hidden sm:flex p-1.5 rounded-md bg-white border-2 border-stone-900 hover:bg-stone-200 shadow-hard-sm btn-hard cursor-pointer"
+            aria-label="Kapat"
+            className="hidden sm:flex min-h-10 min-w-10 p-2 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 hover:text-slate-900 transition-colors cursor-pointer items-center justify-center"
           >
-            <X className="w-4 h-4 stroke-3" />
+            <X className="w-4 h-4 stroke-[1.75]" />
           </button>
         </div>
       </div>
@@ -1106,14 +1229,14 @@ export const DetailChartModal: React.FC = () => {
       <div className="flex-1 flex min-h-0 w-full max-w-400 mx-auto">
       {/* Chart column */}
       <div className="flex-1 flex flex-col min-w-0 min-h-0">
-      {/* Ticker Price & Stats Overview (Strictly USD for professional market analysis) */}
-      <div className="px-4 py-2.5 bg-[#faf7f0] border-b-2 border-stone-900">
-        <div className="flex items-baseline justify-between mb-2">
-          <div className={`flex items-baseline gap-2.5 transition-opacity duration-500 ${isPriceStale ? 'opacity-60 saturate-[.65]' : 'opacity-100'}`}>
+      {/* Ticker Price & Stats Overview */}
+      <div className="px-4 py-3 bg-white border-b border-slate-200">
+        <div className="flex items-baseline justify-between mb-2.5">
+          <div className={`flex items-baseline gap-2.5 transition-opacity duration-500 ${isPriceStale ? 'opacity-65 saturate-[.7]' : 'opacity-100'}`}>
             {isPriceStale && (
               <span aria-hidden="true" className="w-1 self-stretch rounded-full bg-amber-400 animate-pulse" />
             )}
-            <span className="text-2xl font-black text-stone-900 tracking-tight">
+            <span className="text-2xl font-semibold text-slate-900 tracking-tight tabular-nums">
               {hoveredData
                 ? formatCurrency(hoveredData.close, 'USD', 1)
                 : ticker
@@ -1122,16 +1245,16 @@ export const DetailChartModal: React.FC = () => {
             </span>
             {hoveredData ? (
               <span
-                className={`inline-flex items-center gap-0.5 text-xs font-black px-1.5 py-0.5 rounded border border-stone-900 ${
+                className={`inline-flex items-center gap-0.5 text-xs font-semibold px-2 py-0.5 rounded-md border tabular-nums ${
                   hoveredData.close >= hoveredData.open
-                    ? 'bg-emerald-200 text-emerald-950'
-                    : 'bg-rose-200 text-rose-950'
+                    ? 'bg-emerald-50 border-emerald-200/80 text-emerald-700'
+                    : 'bg-rose-50 border-rose-200/80 text-rose-700'
                 }`}
               >
                 {hoveredData.close >= hoveredData.open ? (
-                  <ArrowUpRight className="w-3 h-3 stroke-3" />
+                  <ArrowUpRight className="w-3 h-3 stroke-[2]" />
                 ) : (
-                  <ArrowDownRight className="w-3 h-3 stroke-3" />
+                  <ArrowDownRight className="w-3 h-3 stroke-[2]" />
                 )}
                 {formatPercentage(
                   hoveredData.open > 0
@@ -1141,16 +1264,16 @@ export const DetailChartModal: React.FC = () => {
               </span>
             ) : ticker ? (
               <span
-                className={`inline-flex items-center gap-0.5 text-xs font-black px-1.5 py-0.5 rounded border border-stone-900 ${
+                className={`inline-flex items-center gap-0.5 text-xs font-semibold px-2 py-0.5 rounded-md border tabular-nums ${
                   isPositive
-                    ? 'bg-emerald-200 text-emerald-950'
-                    : 'bg-rose-200 text-rose-950'
+                    ? 'bg-emerald-50 border-emerald-200/80 text-emerald-700'
+                    : 'bg-rose-50 border-rose-200/80 text-rose-700'
                 }`}
               >
                 {isPositive ? (
-                  <ArrowUpRight className="w-3 h-3 stroke-3" />
+                  <ArrowUpRight className="w-3 h-3 stroke-[2]" />
                 ) : (
-                  <ArrowDownRight className="w-3 h-3 stroke-3" />
+                  <ArrowDownRight className="w-3 h-3 stroke-[2]" />
                 )}
                 {formatPercentage(ticker.changePercent24h)}
               </span>
@@ -1158,41 +1281,41 @@ export const DetailChartModal: React.FC = () => {
           </div>
 
           {hoveredData ? (
-            <span className="text-[10px] font-black bg-amber-300 text-stone-950 px-2 py-0.5 rounded border border-stone-900 shadow-hard-xs">
-              MUM: {hoveredData.time}
+            <span className="text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200/80 px-2 py-0.5 rounded-md tabular-nums">
+              Mum: {hoveredData.time}
             </span>
           ) : (
-            <span className="text-[10px] font-bold text-stone-500 uppercase tracking-wider">
-              24S PİYASA
+            <span className="text-[11px] font-medium text-slate-500 uppercase tracking-wider">
+              24S Piyasa
             </span>
           )}
         </div>
 
         {/* Stable 4-card Grid: Zero layout shifts whether inspecting candle or viewing 24h stats */}
         {hoveredData ? (
-          <div className="grid grid-cols-4 gap-1.5 text-xs">
-            <div className="bg-white border-2 border-stone-900 rounded p-1.5 shadow-hard-sm min-w-0">
-              <span className="text-[9px] text-stone-500 block font-bold uppercase truncate">Açılış</span>
-              <span className="text-stone-900 font-black text-[11px] sm:text-xs truncate block">
+          <div className="grid grid-cols-4 gap-2 text-xs tabular-nums">
+            <div className="bg-slate-50 border border-slate-200/70 rounded-lg p-2 min-w-0">
+              <span className="text-[11px] text-slate-500 block font-medium truncate">Açılış</span>
+              <span className="text-slate-900 font-semibold text-xs truncate block">
                 {formatCurrency(hoveredData.open, 'USD', 1)}
               </span>
             </div>
-            <div className="bg-white border-2 border-stone-900 rounded p-1.5 shadow-hard-sm min-w-0">
-              <span className="text-[9px] text-emerald-700 block font-bold uppercase truncate">Yüksek</span>
-              <span className="text-emerald-700 font-black text-[11px] sm:text-xs truncate block">
+            <div className="bg-slate-50 border border-slate-200/70 rounded-lg p-2 min-w-0">
+              <span className="text-[11px] text-emerald-700 block font-medium truncate">Yüksek</span>
+              <span className="text-emerald-700 font-semibold text-xs truncate block">
                 {formatCurrency(hoveredData.high, 'USD', 1)}
               </span>
             </div>
-            <div className="bg-white border-2 border-stone-900 rounded p-1.5 shadow-hard-sm min-w-0">
-              <span className="text-[9px] text-rose-700 block font-bold uppercase truncate">Düşük</span>
-              <span className="text-rose-700 font-black text-[11px] sm:text-xs truncate block">
+            <div className="bg-slate-50 border border-slate-200/70 rounded-lg p-2 min-w-0">
+              <span className="text-[11px] text-rose-700 block font-medium truncate">Düşük</span>
+              <span className="text-rose-700 font-semibold text-xs truncate block">
                 {formatCurrency(hoveredData.low, 'USD', 1)}
               </span>
             </div>
-            <div className="bg-white border-2 border-stone-900 rounded p-1.5 shadow-hard-sm min-w-0">
-              <span className="text-[9px] text-stone-500 block font-bold uppercase truncate">Kapanış</span>
+            <div className="bg-slate-50 border border-slate-200/70 rounded-lg p-2 min-w-0">
+              <span className="text-[11px] text-slate-500 block font-medium truncate">Kapanış</span>
               <span
-                className={`font-black text-[11px] sm:text-xs truncate block ${
+                className={`font-semibold text-xs truncate block ${
                   hoveredData.close >= hoveredData.open ? 'text-emerald-700' : 'text-rose-700'
                 }`}
               >
@@ -1201,29 +1324,29 @@ export const DetailChartModal: React.FC = () => {
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-4 gap-1.5 text-xs">
-            <div className="bg-white border-2 border-stone-900 rounded p-1.5 shadow-hard-sm min-w-0">
-              <span className="text-[9px] text-stone-500 block font-bold uppercase truncate">24s Yüksek</span>
-              <span className="text-stone-900 font-black text-[11px] sm:text-xs truncate block">
+          <div className="grid grid-cols-4 gap-2 text-xs tabular-nums">
+            <div className="bg-slate-50 border border-slate-200/70 rounded-lg p-2 min-w-0">
+              <span className="text-[11px] text-slate-500 block font-medium truncate">24s Yüksek</span>
+              <span className="text-slate-900 font-semibold text-xs truncate block">
                 {ticker ? formatCurrency(ticker.high24h, 'USD', 1) : '--'}
               </span>
             </div>
-            <div className="bg-white border-2 border-stone-900 rounded p-1.5 shadow-hard-sm min-w-0">
-              <span className="text-[9px] text-stone-500 block font-bold uppercase truncate">24s Düşük</span>
-              <span className="text-stone-900 font-black text-[11px] sm:text-xs truncate block">
+            <div className="bg-slate-50 border border-slate-200/70 rounded-lg p-2 min-w-0">
+              <span className="text-[11px] text-slate-500 block font-medium truncate">24s Düşük</span>
+              <span className="text-slate-900 font-semibold text-xs truncate block">
                 {ticker ? formatCurrency(ticker.low24h, 'USD', 1) : '--'}
               </span>
             </div>
-            <div className="bg-white border-2 border-stone-900 rounded p-1.5 shadow-hard-sm min-w-0">
-              <span className="text-[9px] text-stone-500 block font-bold uppercase truncate">24s Hacim</span>
-              <span className="text-stone-900 font-black text-[11px] sm:text-xs truncate block">
+            <div className="bg-slate-50 border border-slate-200/70 rounded-lg p-2 min-w-0">
+              <span className="text-[11px] text-slate-500 block font-medium truncate">24s Hacim</span>
+              <span className="text-slate-900 font-semibold text-xs truncate block">
                 {ticker?.quoteVolume ? `${(ticker.quoteVolume / 1_000_000).toFixed(1)}M` : '--'}
               </span>
             </div>
-            <div className="bg-white border-2 border-stone-900 rounded p-1.5 shadow-hard-sm min-w-0">
-              <span className="text-[9px] text-stone-500 block font-bold uppercase truncate">24s Değişim</span>
+            <div className="bg-slate-50 border border-slate-200/70 rounded-lg p-2 min-w-0">
+              <span className="text-[11px] text-slate-500 block font-medium truncate">24s Değişim</span>
               <span
-                className={`font-black text-[11px] sm:text-xs truncate block ${
+                className={`font-semibold text-xs truncate block ${
                   isPositive ? 'text-emerald-700' : 'text-rose-700'
                 }`}
               >
@@ -1235,17 +1358,18 @@ export const DetailChartModal: React.FC = () => {
       </div>
 
       {/* Interval Selector Bar & Quick Interactive Indicator Chips */}
-      <div className="flex items-center justify-between px-4 py-1.5 bg-[#ede8dd] border-b-2 border-stone-900 gap-2">
+      <div className="flex items-center justify-between px-4 py-2 bg-slate-50 border-b border-slate-200 gap-2">
         <div className="flex items-center gap-1 overflow-x-auto no-scrollbar py-0.5">
-          <Clock className="w-3.5 h-3.5 text-stone-600 mr-0.5 shrink-0" />
+          <Clock className="w-3.5 h-3.5 text-slate-400 mr-1 shrink-0" />
           {INTERVALS.map((item) => (
             <button
               key={item.value}
+              type="button"
               onClick={() => handleIntervalChange(item.value)}
-              className={`px-2 py-0.5 rounded text-xs font-bold transition-all shrink-0 border cursor-pointer ${
+              className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors shrink-0 border cursor-pointer ${
                 interval === item.value
-                  ? 'bg-stone-900 text-white border-stone-900 shadow-hard-xs'
-                  : 'bg-white text-stone-700 border-stone-900/40 hover:bg-stone-100'
+                  ? 'bg-slate-900 text-white border-slate-900 font-semibold'
+                  : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100 hover:text-slate-900'
               }`}
             >
               {item.label}
@@ -1256,87 +1380,92 @@ export const DetailChartModal: React.FC = () => {
         {/* Quick Interactive Indicator Chips: 1-Tap Toggle Directly on Chart */}
         <div className="flex items-center gap-1 shrink-0">
           <button
+            type="button"
             onClick={() => {
               triggerHaptic('light');
               setShowVolume(!showVolume);
             }}
             title="İşlem Hacmini Aç / Kapat"
-            className={`text-[9px] font-black px-1.5 py-0.5 rounded border transition-all cursor-pointer shadow-hard-xs ${
+            className={`text-[11px] font-semibold px-2 py-1 rounded-md border transition-colors cursor-pointer ${
               showVolume
-                ? 'bg-amber-300 text-stone-900 border-stone-900'
-                : 'bg-white/70 text-stone-500 border-stone-400 opacity-75'
+                ? 'bg-blue-50 text-blue-700 border-blue-200'
+                : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-100'
             }`}
           >
             VOL
           </button>
 
           <button
+            type="button"
             onClick={() => {
               triggerHaptic('light');
               setShowEMA(!showEMA);
             }}
             title="EMA/SMA Trend Çizgilerini Aç / Kapat"
-            className={`text-[9px] font-black px-1.5 py-0.5 rounded border transition-all cursor-pointer shadow-hard-xs ${
+            className={`text-[11px] font-semibold px-2 py-1 rounded-md border transition-colors cursor-pointer ${
               showEMA
-                ? 'bg-blue-300 text-stone-900 border-stone-900'
-                : 'bg-white/70 text-stone-500 border-stone-400 opacity-75'
+                ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-100'
             }`}
           >
             EMA
           </button>
 
           <button
+            type="button"
             onClick={() => {
               triggerHaptic('light');
               handleToggleHighLow();
             }}
             title="Görünen Mumların Tepe ve Dip Fiyat Seviyelerini Aç / Kapat"
-            className={`text-[9px] font-black px-1.5 py-0.5 rounded border transition-all cursor-pointer shadow-hard-xs ${
+            className={`text-[11px] font-semibold px-2 py-1 rounded-md border transition-colors cursor-pointer ${
               showHighLow
-                ? 'bg-emerald-300 text-stone-900 border-stone-900'
-                : 'bg-white/70 text-stone-500 border-stone-400 opacity-75'
+                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-100'
             }`}
           >
-            TEPE/DİP
+            Tepe/Dip
           </button>
 
           {userAsset && (
             <button
+              type="button"
               onClick={() => {
                 triggerHaptic('light');
                 handleToggleCostLine();
               }}
               title="Cüzdan Maliyet Çizgisini Aç / Kapat"
-              className={`text-[9px] font-black px-1.5 py-0.5 rounded border transition-all cursor-pointer shadow-hard-xs ${
+              className={`text-[11px] font-semibold px-2 py-1 rounded-md border transition-colors cursor-pointer ${
                 showCostLine
-                  ? 'bg-stone-900 text-amber-300 border-stone-900'
-                  : 'bg-white/70 text-stone-500 border-stone-400 opacity-75'
+                  ? 'bg-slate-900 text-white border-slate-900'
+                  : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-100'
               }`}
             >
-              COST
+              Maliyet
             </button>
           )}
         </div>
       </div>
 
       {/* Chart Canvas Area */}
-      <div className="relative flex-1 w-full bg-[#faf7f0] overflow-hidden min-h-75">
+      <div className="relative flex-1 w-full bg-white overflow-hidden min-h-75">
         {isLoading && (
-          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-[#faf7f0]/80 backdrop-blur-xs">
-            <div className="w-7 h-7 border-2 border-stone-900 border-t-amber-400 rounded-full animate-spin mb-2" />
-            <p className="text-xs text-stone-700 font-bold">Grafik verisi yükleniyor...</p>
+          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-white/85 backdrop-blur-xs">
+            <div className="w-7 h-7 border-2 border-slate-200 border-t-blue-600 rounded-full animate-spin mb-2" />
+            <p className="text-xs text-slate-600 font-medium">Grafik verisi yükleniyor...</p>
           </div>
         )}
 
         {error && !isLoading && (
           <div className="absolute inset-0 z-10 flex flex-col items-center justify-center p-4 text-center">
-            <p className="text-xs text-rose-700 font-bold mb-2">{error}</p>
+            <p className="text-xs text-rose-600 font-medium mb-3">{error}</p>
             <button
+              type="button"
               onClick={() => {
                 setError(null);
                 setRetryNonce((n) => n + 1);
               }}
-              className="px-3 py-1 bg-amber-300 border-2 border-stone-900 text-stone-900 rounded text-xs font-bold shadow-hard-sm btn-hard cursor-pointer"
+              className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold shadow-xs transition-colors cursor-pointer"
             >
               Tekrar Dene
             </button>
@@ -1348,37 +1477,40 @@ export const DetailChartModal: React.FC = () => {
       </div>
 
       {/* Desktop side rail: live favorites — click to switch chart without closing */}
-      <aside className="hidden lg:flex flex-col w-72 shrink-0 border-l-2 border-stone-900 bg-[#ede8dd] min-h-0">
-        <div className="flex items-center justify-between px-3 py-2 border-b-2 border-stone-900 shrink-0">
-          <span className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-stone-700">
-            <Star className="w-3.5 h-3.5 fill-amber-400 stroke-stone-900 stroke-1.5" />
-            İZLEME LİSTESİ
+      <aside className="hidden lg:flex flex-col w-72 shrink-0 border-l border-slate-200 bg-white min-h-0">
+        <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-slate-100 shrink-0">
+          <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-700">
+            <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+            İzleme Listesi
           </span>
           <span
-            className={`w-2 h-2 rounded-full border border-stone-900 ${
-              connectionStatus === 'connected' ? 'bg-emerald-400' : 'bg-rose-400'
+            className={`w-2 h-2 rounded-full ${
+              connectionStatus === 'connected'
+                ? 'bg-emerald-500 ring-2 ring-emerald-500/20'
+                : 'bg-rose-500 ring-2 ring-rose-500/20'
             }`}
             title={connectionStatus === 'connected' ? 'Canlı veri bağlı' : 'Veri bağlantısı yok'}
           />
         </div>
 
         {/* Rail search (desktop) */}
-        <div className="px-2.5 py-2 border-b-2 border-stone-900 shrink-0">
+        <div className="px-3 py-2.5 border-b border-slate-100 shrink-0">
           <div className="relative">
-            <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-stone-500 pointer-events-none" />
+            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none" />
             <input
               type="text"
               value={railQuery}
               onChange={(e) => setRailQuery(e.target.value)}
               placeholder="Sembol ara..."
               aria-label="İzleme listesinde sembol ara"
-              className="w-full h-8 pl-7 pr-7 bg-white border-2 border-stone-900 rounded text-[11px] font-bold text-stone-900 placeholder:text-stone-400 focus:outline-none focus:bg-amber-50/60 shadow-hard-xs"
+              className="w-full min-h-9 pl-8 pr-7 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15"
             />
             {railQuery && (
               <button
+                type="button"
                 onClick={() => setRailQuery('')}
                 aria-label="Aramayı temizle"
-                className="absolute right-1.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-900 cursor-pointer"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -1389,10 +1521,10 @@ export const DetailChartModal: React.FC = () => {
         <div className="flex-1 overflow-y-auto no-scrollbar">
           {/* Current symbol outside watchlist lives in its own stable group */}
           {showActiveGroup && activeRailSymbol && (
-            <div className="border-b-2 border-stone-900">
-              <div className="px-3 pt-2 pb-1 bg-[#faf7f0] text-[9px] font-black uppercase tracking-[0.18em] text-stone-500 flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-amber-400 border border-stone-900" />
-                AKTİF SEMBOL
+            <div className="border-b border-slate-200">
+              <div className="px-3.5 pt-2 pb-1.5 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-blue-600" />
+                Aktif Sembol
               </div>
               <RailRow
                 symbol={activeRailSymbol}
@@ -1404,26 +1536,26 @@ export const DetailChartModal: React.FC = () => {
           )}
 
           {/* Favorites keep watchlist order forever — selection never re-sorts */}
-          <div className="sticky top-0 z-10 px-3 py-1.5 bg-[#ede8dd] border-b border-stone-900/25 flex items-center justify-between text-[9px] font-black uppercase tracking-[0.18em] text-stone-500">
+          <div className="sticky top-0 z-10 px-3.5 py-2 bg-slate-50 border-b border-slate-100 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-500">
             <span>
-              FAVORİLER ({filteredFavorites.length}
+              Favoriler ({filteredFavorites.length}
               {railQueryClean ? `/${railFavorites.length}` : ''})
             </span>
-            <Star className="w-3 h-3 fill-amber-400 stroke-stone-900 stroke-1.5" />
+            <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
           </div>
 
           {railFavorites.length === 0 ? (
-            <div className="p-4 text-center">
-              <Star className="w-6 h-6 mx-auto text-stone-400 mb-2" />
-              <p className="text-[11px] font-bold text-stone-600 leading-relaxed font-sans">
+            <div className="p-5 text-center">
+              <Star className="w-6 h-6 mx-auto text-slate-300 mb-2" />
+              <p className="text-xs text-slate-500 leading-relaxed">
                 Favori listeniz boş. Piyasa sekmesinden yıldızlayın; anında buraya düşer.
               </p>
             </div>
           ) : filteredFavorites.length === 0 ? (
-            <div className="p-4 text-center">
-              <Search className="w-5 h-5 mx-auto text-stone-400 mb-2" />
-              <p className="text-[11px] font-bold text-stone-600 leading-relaxed font-sans">
-                "{railQuery}" için eşleşme bulunamadı.
+            <div className="p-5 text-center">
+              <Search className="w-5 h-5 mx-auto text-slate-300 mb-2" />
+              <p className="text-xs text-slate-500 leading-relaxed">
+                &quot;{railQuery}&quot; için eşleşme bulunamadı.
               </p>
             </div>
           ) : (
@@ -1441,7 +1573,7 @@ export const DetailChartModal: React.FC = () => {
       </aside>
       </div>
 
-      <div className="pb-safe bg-[#ede8dd] border-t-2 border-stone-900 w-full max-w-400 mx-auto" />
+      <div className="pb-safe bg-white border-t border-slate-200 w-full max-w-400 mx-auto" />
 
       {/* Quick Settings Bottom Sheet Drawer */}
       {isSettingsOpen && (
@@ -1450,230 +1582,247 @@ export const DetailChartModal: React.FC = () => {
           onClose={() => setIsSettingsOpen(false)}
           title={
             <span className="flex items-center gap-2">
-              <SlidersHorizontal className="w-4 h-4 shrink-0" />
-              GRAFİK & GÖSTERGE AYARLARI
+              <SlidersHorizontal className="w-4 h-4 text-blue-600 shrink-0 stroke-[1.75]" />
+              <span>Grafik & Gösterge Ayarları</span>
             </span>
           }
         >
-          <div className="p-4 flex flex-col gap-3.5 overflow-y-auto flex-1 no-scrollbar">
+          <div className="p-5 flex flex-col gap-4 overflow-y-auto flex-1 no-scrollbar">
 
             {/* 1. Grafik Modeli (Chart Style) */}
             <div>
-              <span className="text-[10px] font-black text-stone-500 uppercase tracking-wider block mb-1.5">
-                // GRAFİK TİPİ
+              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 block mb-2">
+                Grafik Tipi
               </span>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 <button
+                  type="button"
                   onClick={() => {
                     triggerHaptic('light');
                     setChartType('candlestick');
                     localStorage.setItem('tracex_chart_type', 'candlestick');
                   }}
-                  className={`p-2 rounded border-2 border-stone-900 text-left transition cursor-pointer ${
+                  className={`p-3 rounded-xl border text-left transition cursor-pointer ${
                     chartType === 'candlestick'
-                      ? 'bg-amber-300 text-stone-950 shadow-hard-sm'
-                      : 'bg-white text-stone-700 hover:bg-stone-100'
+                      ? 'bg-blue-50/70 border-blue-600 ring-1 ring-blue-600 text-slate-900'
+                      : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
                   }`}
                 >
-                  <BarChart2 className="w-4 h-4 mb-1" />
-                  <div className="text-[11px] font-black uppercase">KLASİK MUM</div>
-                  <div className="text-[9px] text-stone-600">Standart OHLC</div>
+                  <BarChart2 className={`w-4 h-4 mb-1.5 ${chartType === 'candlestick' ? 'text-blue-600' : 'text-slate-500'}`} />
+                  <div className="text-xs font-semibold">Klasik Mum</div>
+                  <div className="text-[11px] text-slate-500">Standart OHLC</div>
                 </button>
 
                 <button
+                  type="button"
                   onClick={() => {
                     triggerHaptic('light');
                     setChartType('heikin');
                     localStorage.setItem('tracex_chart_type', 'heikin');
                   }}
-                  className={`p-2 rounded border-2 border-stone-900 text-left transition cursor-pointer ${
+                  className={`p-3 rounded-xl border text-left transition cursor-pointer ${
                     chartType === 'heikin'
-                      ? 'bg-amber-300 text-stone-950 shadow-hard-sm'
-                      : 'bg-white text-stone-700 hover:bg-stone-100'
+                      ? 'bg-blue-50/70 border-blue-600 ring-1 ring-blue-600 text-slate-900'
+                      : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
                   }`}
                 >
-                  <Activity className="w-4 h-4 mb-1" />
-                  <div className="text-[11px] font-black uppercase">HEIKIN-ASHI</div>
-                  <div className="text-[9px] text-stone-600">Trend akışı</div>
+                  <Activity className={`w-4 h-4 mb-1.5 ${chartType === 'heikin' ? 'text-blue-600' : 'text-slate-500'}`} />
+                  <div className="text-xs font-semibold">Heikin-Ashi</div>
+                  <div className="text-[11px] text-slate-500">Trend akışı</div>
                 </button>
 
                 <button
+                  type="button"
                   onClick={() => {
                     triggerHaptic('light');
                     setChartType('volume');
                     localStorage.setItem('tracex_chart_type', 'volume');
                   }}
-                  className={`p-2 rounded border-2 border-stone-900 text-left transition cursor-pointer ${
+                  className={`p-3 rounded-xl border text-left transition cursor-pointer ${
                     chartType === 'volume'
-                      ? 'bg-amber-300 text-stone-950 shadow-hard-sm'
-                      : 'bg-white text-stone-700 hover:bg-stone-100'
+                      ? 'bg-blue-50/70 border-blue-600 ring-1 ring-blue-600 text-slate-900'
+                      : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
                   }`}
                 >
-                  <CandlestickChart className="w-4 h-4 mb-1" />
-                  <div className="text-[11px] font-black uppercase">HACİM MUMU</div>
-                  <div className="text-[9px] text-stone-600">Hacim kalınlığı</div>
+                  <CandlestickChart className={`w-4 h-4 mb-1.5 ${chartType === 'volume' ? 'text-blue-600' : 'text-slate-500'}`} />
+                  <div className="text-xs font-semibold">Hacim Mumu</div>
+                  <div className="text-[11px] text-slate-500">Hacim kalınlığı</div>
                 </button>
 
                 <button
+                  type="button"
                   onClick={() => {
                     triggerHaptic('light');
                     setChartType('area');
                     localStorage.setItem('tracex_chart_type', 'area');
                   }}
-                  className={`p-2 rounded border-2 border-stone-900 text-left transition cursor-pointer ${
+                  className={`p-3 rounded-xl border text-left transition cursor-pointer ${
                     chartType === 'area'
-                      ? 'bg-amber-300 text-stone-950 shadow-hard-sm'
-                      : 'bg-white text-stone-700 hover:bg-stone-100'
+                      ? 'bg-blue-50/70 border-blue-600 ring-1 ring-blue-600 text-slate-900'
+                      : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
                   }`}
                 >
-                  <LineChart className="w-4 h-4 mb-1" />
-                  <div className="text-[11px] font-black uppercase">ALAN / ÇİZGİ</div>
-                  <div className="text-[9px] text-stone-600">Sürekli dalga</div>
+                  <LineChart className={`w-4 h-4 mb-1.5 ${chartType === 'area' ? 'text-blue-600' : 'text-slate-500'}`} />
+                  <div className="text-xs font-semibold">Alan / Çizgi</div>
+                  <div className="text-[11px] text-slate-500">Sürekli dalga</div>
                 </button>
               </div>
             </div>
 
             {/* 2. Teknik Göstergeler (Indicators) */}
             <div>
-              <span className="text-[10px] font-black text-stone-500 uppercase tracking-wider block mb-1.5">
-                // TEKNİK KATMANLAR & GÖSTERGELER
+              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 block mb-2">
+                Teknik Katmanlar & Göstergeler
               </span>
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 {/* Visible High & Low Levels Toggle */}
-                <div
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={showHighLow}
                   onClick={() => {
                     triggerHaptic('light');
                     handleToggleHighLow();
                   }}
-                  className="p-2.5 bg-white border-2 border-stone-900 rounded flex items-center justify-between cursor-pointer hover:bg-stone-50 shadow-hard-xs"
+                  className="w-full p-3 bg-white border border-slate-200 rounded-xl flex items-center justify-between gap-3 text-left cursor-pointer hover:bg-slate-50 transition-colors"
                 >
-                  <div className="flex items-center gap-2.5">
-                    <TrendingUp className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <div className="flex items-center gap-3">
+                    <TrendingUp className="w-4 h-4 text-emerald-600 shrink-0 stroke-[1.75]" />
                     <div>
-                      <div className="text-xs font-black text-stone-900">TEPE & DİP SEVİYELERİ (EN YÜKSEK / EN DÜŞÜK)</div>
-                      <div className="text-[9px] text-stone-500">Ekranda görünen mumların sayısal tepe ve dip fiyat çizgileri</div>
+                      <div className="text-xs font-semibold text-slate-900">Tepe & Dip Seviyeleri</div>
+                      <div className="text-[11px] text-slate-500">Ekranda görünen mumların sayısal tepe ve dip fiyat çizgileri</div>
                     </div>
                   </div>
                   <div
-                    className={`w-10 h-5 rounded-full border-2 border-stone-900 p-0.5 transition-colors shrink-0 ${
-                      showHighLow ? 'bg-emerald-300' : 'bg-stone-200'
+                    className={`w-10 h-6 rounded-full p-0.5 transition-colors shrink-0 ${
+                      showHighLow ? 'bg-blue-600' : 'bg-slate-300'
                     }`}
                   >
                     <div
-                      className={`w-3.5 h-3.5 rounded-full bg-stone-900 transition-transform ${
-                        showHighLow ? 'translate-x-5' : 'translate-x-0'
+                      className={`w-5 h-5 rounded-full bg-white shadow-xs transition-transform ${
+                        showHighLow ? 'translate-x-4' : 'translate-x-0'
                       }`}
                     />
                   </div>
-                </div>
+                </button>
 
                 {/* Volume Toggle */}
-                <div
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={showVolume}
                   onClick={() => {
                     triggerHaptic('light');
                     setShowVolume(!showVolume);
                   }}
-                  className="p-2.5 bg-white border-2 border-stone-900 rounded flex items-center justify-between cursor-pointer hover:bg-stone-50 shadow-hard-xs"
+                  className="w-full p-3 bg-white border border-slate-200 rounded-xl flex items-center justify-between gap-3 text-left cursor-pointer hover:bg-slate-50 transition-colors"
                 >
-                  <div className="flex items-center gap-2.5">
-                    <Layers className="w-4 h-4 text-stone-700 shrink-0" />
+                  <div className="flex items-center gap-3">
+                    <Layers className="w-4 h-4 text-slate-600 shrink-0 stroke-[1.75]" />
                     <div>
-                      <div className="text-xs font-black text-stone-900">İŞLEM HACMİ (VOL BARLARI)</div>
-                      <div className="text-[9px] text-stone-500">Alt panelde yeşil/kırmızı hacim histogramı</div>
+                      <div className="text-xs font-semibold text-slate-900">İşlem Hacmi (VOL Barları)</div>
+                      <div className="text-[11px] text-slate-500">Alt panelde yeşil/kırmızı hacim histogramı</div>
                     </div>
                   </div>
                   <div
-                    className={`w-10 h-5 rounded-full border-2 border-stone-900 p-0.5 transition-colors shrink-0 ${
-                      showVolume ? 'bg-amber-300' : 'bg-stone-200'
+                    className={`w-10 h-6 rounded-full p-0.5 transition-colors shrink-0 ${
+                      showVolume ? 'bg-blue-600' : 'bg-slate-300'
                     }`}
                   >
                     <div
-                      className={`w-3.5 h-3.5 rounded-full bg-stone-900 transition-transform ${
-                        showVolume ? 'translate-x-5' : 'translate-x-0'
+                      className={`w-5 h-5 rounded-full bg-white shadow-xs transition-transform ${
+                        showVolume ? 'translate-x-4' : 'translate-x-0'
                       }`}
                     />
                   </div>
-                </div>
+                </button>
 
                 {/* EMA / SMA Toggle */}
-                <div
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={showEMA}
                   onClick={() => {
                     triggerHaptic('light');
                     setShowEMA(!showEMA);
                   }}
-                  className="p-2.5 bg-white border-2 border-stone-900 rounded flex items-center justify-between cursor-pointer hover:bg-stone-50 shadow-hard-xs"
+                  className="w-full p-3 bg-white border border-slate-200 rounded-xl flex items-center justify-between gap-3 text-left cursor-pointer hover:bg-slate-50 transition-colors"
                 >
-                  <div className="flex items-center gap-2.5">
-                    <Activity className="w-4 h-4 text-amber-600 shrink-0" />
+                  <div className="flex items-center gap-3">
+                    <Activity className="w-4 h-4 text-blue-600 shrink-0 stroke-[1.75]" />
                     <div>
-                      <div className="text-xs font-black text-stone-900">HAREKETLİ ORTALAMALAR (EMA 20 & SMA 50)</div>
-                      <div className="text-[9px] text-stone-500">Kısa ve orta vadeli trend kılavuzları</div>
+                      <div className="text-xs font-semibold text-slate-900">Hareketli Ortalamalar (EMA 20 & SMA 50)</div>
+                      <div className="text-[11px] text-slate-500">Kısa ve orta vadeli trend kılavuzları</div>
                     </div>
                   </div>
                   <div
-                    className={`w-10 h-5 rounded-full border-2 border-stone-900 p-0.5 transition-colors shrink-0 ${
-                      showEMA ? 'bg-amber-300' : 'bg-stone-200'
+                    className={`w-10 h-6 rounded-full p-0.5 transition-colors shrink-0 ${
+                      showEMA ? 'bg-blue-600' : 'bg-slate-300'
                     }`}
                   >
                     <div
-                      className={`w-3.5 h-3.5 rounded-full bg-stone-900 transition-transform ${
-                        showEMA ? 'translate-x-5' : 'translate-x-0'
+                      className={`w-5 h-5 rounded-full bg-white shadow-xs transition-transform ${
+                        showEMA ? 'translate-x-4' : 'translate-x-0'
                       }`}
                     />
                   </div>
-                </div>
+                </button>
 
                 {/* Portfolio Cost Line Toggle */}
                 {userAsset && (
-                  <div
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={showCostLine}
                     onClick={() => {
                       triggerHaptic('light');
                       handleToggleCostLine();
                     }}
-                    className="p-2.5 bg-white border-2 border-stone-900 rounded flex items-center justify-between cursor-pointer hover:bg-stone-50 shadow-hard-xs"
+                    className="w-full p-3 bg-white border border-slate-200 rounded-xl flex items-center justify-between gap-3 text-left cursor-pointer hover:bg-slate-50 transition-colors"
                   >
-                    <div className="flex items-center gap-2.5">
-                      <Tag className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <div className="flex items-center gap-3">
+                      <Tag className="w-4 h-4 text-amber-600 shrink-0 stroke-[1.75]" />
                       <div>
-                        <div className="text-xs font-black text-stone-900">CÜZDAN MALİYETİ (COST)</div>
-                        <div className="text-[9px] text-stone-500">
+                        <div className="text-xs font-semibold text-slate-900">Cüzdan Maliyeti</div>
+                        <div className="text-[11px] text-slate-500 tabular-nums">
                           {formatCurrency(userCostUsd, 'USD', 1)} seviyesinde referans çizgisi
                         </div>
                       </div>
                     </div>
                     <div
-                      className={`w-10 h-5 rounded-full border-2 border-stone-900 p-0.5 transition-colors shrink-0 ${
-                        showCostLine ? 'bg-emerald-300' : 'bg-stone-200'
+                      className={`w-10 h-6 rounded-full p-0.5 transition-colors shrink-0 ${
+                        showCostLine ? 'bg-blue-600' : 'bg-slate-300'
                       }`}
                     >
                       <div
-                        className={`w-3.5 h-3.5 rounded-full bg-stone-900 transition-transform ${
-                          showCostLine ? 'translate-x-5' : 'translate-x-0'
+                        className={`w-5 h-5 rounded-full bg-white shadow-xs transition-transform ${
+                          showCostLine ? 'translate-x-4' : 'translate-x-0'
                         }`}
                       />
                     </div>
-                  </div>
+                  </button>
                 )}
               </div>
             </div>
 
             {/* 3. Zaman Dilimleri (Intervals) */}
             <div>
-              <span className="text-[10px] font-black text-stone-500 uppercase tracking-wider block mb-1.5">
-                // ZAMAN PERİYODU
+              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 block mb-2">
+                Zaman Periyodu
               </span>
-              <div className="grid grid-cols-7 gap-1">
+              <div className="grid grid-cols-7 gap-1.5">
                 {INTERVALS.map((item) => (
                   <button
                     key={item.value}
+                    type="button"
                     onClick={() => {
                       triggerHaptic('light');
                       handleIntervalChange(item.value);
                     }}
-                    className={`py-1.5 rounded text-xs font-black border-2 border-stone-900 text-center transition cursor-pointer ${
+                    className={`py-2 rounded-lg text-xs font-semibold border text-center transition cursor-pointer ${
                       interval === item.value
-                        ? 'bg-stone-900 text-white shadow-hard-xs'
-                        : 'bg-white text-stone-800 hover:bg-stone-100'
+                        ? 'bg-slate-900 text-white border-slate-900'
+                        : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
                     }`}
                   >
                     {item.label}
@@ -1684,16 +1833,35 @@ export const DetailChartModal: React.FC = () => {
 
             {/* Close / Confirm Button */}
             <button
+              type="button"
               onClick={() => {
                 triggerHaptic('medium');
                 setIsSettingsOpen(false);
               }}
-              className="w-full py-2.5 bg-stone-900 text-amber-300 border-2 border-stone-900 rounded font-black text-xs uppercase shadow-hard btn-hard cursor-pointer tracking-wider mt-1"
+              className="w-full min-h-11 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold text-xs shadow-xs transition-colors cursor-pointer mt-1 active:scale-[0.98]"
             >
-              TAMAMLA VE GRAFİĞE DÖN
+              Uygula ve Grafiğe Dön
             </button>
           </div>
         </Modal>
+      )}
+
+      {isAlertModalOpen && (
+        <PriceAlertsModal
+          isOpen
+          onClose={() => setIsAlertModalOpen(false)}
+          initialSymbol={selectedSymbol}
+        />
+      )}
+
+      {isQuickAddOpen && (
+        <Suspense fallback={null}>
+          <AddAssetModal
+            isOpen
+            initialSymbol={selectedSymbol}
+            onClose={() => setIsQuickAddOpen(false)}
+          />
+        </Suspense>
       )}
     </div>
   );

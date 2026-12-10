@@ -110,7 +110,7 @@ export const Modal: React.FC<ModalProps> = ({
 
   return createPortal(
     <div
-      className={`fixed inset-0 z-100 flex justify-center bg-stone-900/60 backdrop-blur-xs animate-backdrop ${
+      className={`fixed inset-0 z-100 flex justify-center bg-slate-900/45 backdrop-blur-xs animate-backdrop ${
         isSheet ? 'items-end sm:items-center p-0 sm:p-4' : 'items-center p-4'
       }`}
       onMouseDown={(e) => {
@@ -123,31 +123,32 @@ export const Modal: React.FC<ModalProps> = ({
         aria-modal="true"
         tabIndex={-1}
         aria-label={typeof title === 'string' ? title : undefined}
-        className={`w-full ${SIZE_CLASS[size]} bg-[#faf7f0] border-2 border-stone-900 flex flex-col max-h-[85dvh] shadow-hard-lg animate-sheetUp overflow-hidden font-mono ${
-          isSheet ? 'rounded-t-xl sm:rounded-xl pb-safe' : 'rounded-xl'
+        className={`forced-border-fallback w-full ${SIZE_CLASS[size]} bg-white border border-slate-200 flex flex-col max-h-[85dvh] shadow-2xl animate-sheetUp overflow-hidden ${
+          isSheet ? 'rounded-t-2xl sm:rounded-2xl pb-safe' : 'rounded-2xl'
         }`}
       >
         {(title || showClose) && (
-          <div className="flex items-center justify-between gap-2 p-4 border-b-2 border-stone-900 bg-[#ede8dd] shrink-0">
+          <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-slate-100 bg-white shrink-0">
             <div className="min-w-0">
               {title && (
-                <h2 className="text-base font-mono font-black text-stone-900 uppercase tracking-tight truncate">
+                <h2 className="text-base font-semibold text-slate-900 tracking-tight truncate">
                   {title}
                 </h2>
               )}
               {subtitle && (
-                <p className="text-[11px] font-mono text-stone-600 truncate">{subtitle}</p>
+                <p className="text-xs text-slate-500 mt-0.5 truncate">{subtitle}</p>
               )}
             </div>
             <div className="flex items-center gap-2 shrink-0">
               {headerRight}
               {showClose && (
                 <button
+                  type="button"
                   onClick={onClose}
                   aria-label="Kapat"
-                  className="flex h-11 w-11 items-center justify-center rounded-md border-2 border-stone-900 bg-white hover:bg-stone-200 shadow-hard-sm btn-hard cursor-pointer"
+                  className="flex min-h-11 min-w-11 items-center justify-center rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
                 >
-                  <X className="w-4 h-4 stroke-3" />
+                  <X className="w-4.5 h-4.5 stroke-[1.75]" />
                 </button>
               )}
             </div>

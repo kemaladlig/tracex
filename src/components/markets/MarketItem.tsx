@@ -44,8 +44,6 @@ const MarketItemInner: React.FC<MarketItemProps> = ({
   const watchlist = useCryptoStore((state) => state.watchlist);
   const toggleWatchlist = useCryptoStore((state) => state.toggleWatchlist);
   const isFavorite = watchlist.includes(symbol);
-  // Solukluk SADECE açılışta localStorage cache'inden gelen veri içindir — ilk WS
-  // paketiyle biter. Bağlantı dalgalanması veya fiyat güncellemesi bir daha soldurmaz.
   const isStale = !ticker || ticker.source === 'cache';
 
   const [flashClass, setFlashClass] = useState<string>('');
@@ -99,16 +97,16 @@ const MarketItemInner: React.FC<MarketItemProps> = ({
       onDrop={(e) => onDrop?.(index, e)}
       onDragEnd={onDragEnd}
       data-drag-index={index}
-      className={`group grid grid-cols-[auto_1fr_auto_44px] items-center gap-3 min-h-15 px-3 py-2 bg-white border-2 border-stone-900 rounded-lg shadow-hard-sm cursor-pointer select-none transition-[background-color,box-shadow,transform] duration-150 hover:bg-stone-50 hover:shadow-hard lg:hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-amber-500 focus-visible:outline-offset-2 ${
+      className={`forced-border-fallback group grid grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-2 min-h-16 px-3 py-2.5 bg-white border border-slate-200/90 rounded-xl shadow-[0_1px_2px_rgba(15,23,42,0.03)] cursor-pointer transition-all duration-150 hover:border-slate-300 hover:shadow-sm lg:hover:-translate-y-0.5 ${
         isDragging
-          ? 'opacity-40 border-dashed border-amber-500 bg-amber-50/60'
+          ? 'opacity-45 border-dashed border-blue-500 bg-blue-50/40'
           : isDragOver
-          ? 'bg-amber-50/60 outline-2 outline-amber-500 -outline-offset-2'
+          ? 'bg-blue-50/40 ring-2 ring-blue-500 ring-inset'
           : ''
       }`}
     >
       {/* Col 1: Grip (favorites reorder only) + avatar */}
-      <div className="flex items-center gap-1.5">
+      <div className="flex items-center gap-1">
         {canReorder && (
           <div
             onTouchStart={(e) => {
@@ -116,20 +114,20 @@ const MarketItemInner: React.FC<MarketItemProps> = ({
               onTouchStartHandle?.(e, index);
             }}
             onClick={(e) => e.stopPropagation()}
-            className="touch-none cursor-grab active:cursor-grabbing p-1.5 -ml-1.5 text-stone-400 hover:text-stone-900 hover:bg-stone-100 rounded transition-colors shrink-0"
+            className="touch-none select-none cursor-grab active:cursor-grabbing p-1 -ml-1 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-md transition-colors shrink-0"
             title="Sıralamak için tutup sürükleyin"
             aria-hidden="true"
           >
-            <GripVertical className="w-4 h-4 stroke-2.5" />
+            <GripVertical className="w-4 h-4 stroke-[1.75]" />
           </div>
         )}
-        <div className="relative w-9 h-9 rounded-md bg-stone-100 border-2 border-stone-900 flex items-center justify-center font-mono font-black text-[13px] text-stone-900 shadow-hard-xs shrink-0">
+        <div className="relative w-9 h-9 rounded-lg bg-slate-100 border border-slate-200/80 flex items-center justify-center font-semibold text-xs text-slate-800 shrink-0">
           {base.substring(0, 3)}
           {isStale && !isDragging && !isDragOver && (
             <span
               aria-hidden="true"
               title="Canlı veri bekleniyor"
-              className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-amber-400 border border-stone-900 animate-livePulse"
+              className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-amber-500 ring-2 ring-white animate-livePulse"
             />
           )}
         </div>
@@ -138,74 +136,79 @@ const MarketItemInner: React.FC<MarketItemProps> = ({
       {/* Col 2: Symbol + volume (truncates, never pushes price) */}
       <div className="min-w-0">
         <div className="flex items-center gap-1.5 min-w-0">
-          <span className="font-mono font-black text-stone-900 text-[15px] tracking-tight truncate">
+          <span className="font-semibold text-slate-900 text-sm sm:text-[15px] tracking-tight truncate">
             {base}
           </span>
-          <span className="text-[10px] font-mono font-bold text-stone-600 bg-stone-200 border border-stone-900 px-1 rounded-xs shrink-0">
+          <span className="text-[10px] font-medium text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded shrink-0">
             {quote}
           </span>
         </div>
-        <div className="text-[11px] font-mono text-stone-500 truncate tabular-nums">
+        <div className="text-[11px] sm:text-xs text-slate-500 truncate tabular-nums">
           {ticker?.quoteVolume
-            ? `HACİM $${(ticker.quoteVolume / 1_000_000).toFixed(1)}M`
-            : 'CANLI VERİ BEKLENİYOR'}
+            ? ticker.quoteVolume >= 1_000_000_000
+              ? `Hacim $${(ticker.quoteVolume / 1_000_000_000).toFixed(2)}B`
+              : ticker.quoteVolume >= 1_000_000
+              ? `Hacim $${(ticker.quoteVolume / 1_000_000).toFixed(1)}M`
+              : `Hacim $${Math.round(ticker.quoteVolume / 1_000)}K`
+            : 'Canlı veri'}
         </div>
       </div>
 
-      {/* Col 3: Fixed-width price block, right aligned */}
+      {/* Col 3: Price block, right aligned */}
       <div
-        className={`min-w-28 text-right tabular-nums transition-opacity duration-500 ${
-          isStale ? 'opacity-60 saturate-[.65]' : 'opacity-100'
+        className={`shrink-0 text-right tabular-nums transition-opacity duration-500 ${
+          isStale ? 'opacity-65 saturate-[.7]' : 'opacity-100'
         }`}
       >
         <div
-          className={`font-mono font-black text-[15px] text-stone-900 tracking-tight px-1 rounded ${flashClass}`}
+          className={`font-semibold text-sm sm:text-[15px] text-slate-900 tracking-tight px-1 py-0.5 rounded-md ${flashClass}`}
         >
           {ticker ? (
             formatCurrency(ticker.price, 'USD', 1)
           ) : (
-            <span className="text-xs text-stone-400">Yükleniyor...</span>
+            <span className="text-xs text-slate-400">Yükleniyor...</span>
           )}
         </div>
         <div className="flex items-center justify-end mt-0.5">
           {ticker ? (
             <span
-              className={`inline-flex items-center justify-center gap-0.5 min-w-18 text-xs font-mono font-black px-1.5 py-0.5 rounded border border-stone-900 ${
+              className={`inline-flex items-center justify-center gap-0.5 text-[11px] sm:text-xs font-semibold px-1.5 py-0.5 rounded-md border ${
                 isPositive
-                  ? 'bg-emerald-200 text-emerald-950'
-                  : 'bg-rose-200 text-rose-950'
+                  ? 'bg-emerald-50 border-emerald-200/80 text-emerald-700'
+                  : 'bg-rose-50 border-rose-200/80 text-rose-700'
               }`}
             >
               {isPositive ? (
-                <ArrowUpRight className="w-3 h-3 stroke-3" />
+                <ArrowUpRight className="w-3 h-3 stroke-[2]" />
               ) : (
-                <ArrowDownRight className="w-3 h-3 stroke-3" />
+                <ArrowDownRight className="w-3 h-3 stroke-[2]" />
               )}
               {formatPercentage(ticker.changePercent24h)}
             </span>
           ) : (
-            <span className="text-xs font-mono text-stone-400">--</span>
+            <span className="text-xs text-slate-400">--</span>
           )}
         </div>
       </div>
 
-      {/* Col 4: Fixed 44px star rail — identical x-position on every row */}
+      {/* Col 4: Star toggle button */}
       <button
+        type="button"
         onClick={handleToggleFavorite}
         title={isFavorite ? 'Favorilerden Çıkar' : 'Favorilere Ekle'}
         aria-label={isFavorite ? `${base} favorilerden çıkar` : `${base} favorilere ekle`}
         aria-pressed={isFavorite}
-        className={`w-11 h-11 grid place-items-center rounded-md transition-colors cursor-pointer shrink-0 ${
+        className={`w-10 h-11 -mr-1 grid place-items-center rounded-lg transition-colors cursor-pointer shrink-0 ${
           isFavorite
-            ? 'text-amber-500 hover:bg-amber-100/70'
-            : 'text-stone-300 hover:text-amber-500 hover:bg-stone-100'
+            ? 'text-amber-500 hover:bg-amber-50'
+            : 'text-slate-300 hover:text-amber-400 hover:bg-slate-100'
         }`}
       >
         <Star
-          className={`w-5 h-5 transition-transform active:scale-125 ${
+          className={`w-5 h-5 transition-transform active:scale-110 ${
             isFavorite
-              ? 'fill-amber-400 stroke-stone-900 stroke-2'
-              : 'stroke-stone-400 stroke-2 hover:stroke-amber-500'
+              ? 'fill-amber-400 text-amber-400'
+              : 'stroke-current stroke-[1.75]'
           }`}
         />
       </button>

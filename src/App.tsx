@@ -1,6 +1,7 @@
 import React, { Suspense, lazy, useRef, useState, useEffect } from 'react';
 import { useCryptoStore } from './store/useCryptoStore';
 import { useBinanceWebSocket } from './hooks/useBinanceWebSocket';
+import { usePriceAlerts } from './hooks/usePriceAlerts';
 import { useSwipeNavigation } from './hooks/useSwipeNavigation';
 import { useDynamicPwaTitle } from './hooks/useDynamicPwaTitle';
 import { useTabHotkeys } from './hooks/useTabHotkeys';
@@ -8,6 +9,7 @@ import { Header } from './components/common/Header';
 import { BottomNav } from './components/common/BottomNav';
 import { Sidebar } from './components/common/Sidebar';
 import { OfflineBanner } from './components/common/OfflineBanner';
+import { PriceAlertToast } from './components/common/PriceAlertToast';
 import { PullToRefresh } from './components/common/PullToRefresh';
 import { MarketList } from './components/markets/MarketList';
 import { PortfolioList } from './components/portfolio/PortfolioList';
@@ -51,6 +53,9 @@ export const App: React.FC = () => {
   // Activate continuous single combined WebSocket stream with 120ms batching & visibility pause
   useBinanceWebSocket();
 
+  // Monitor live WebSocket prices against user price alerts
+  usePriceAlerts();
+
   // Activate dynamic live BTC price title and PWA Badging
   useDynamicPwaTitle();
 
@@ -93,17 +98,20 @@ export const App: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#f4f0e6] text-stone-900 flex flex-col lg:flex-row selection:bg-amber-200">
+    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col lg:flex-row selection:bg-blue-100 selection:text-blue-900">
       {/* Desktop Left Sidebar (≥1024px) */}
       <Sidebar />
 
       {/* Content Column */}
-      <div className="flex-1 min-w-0 flex flex-col lg:pl-56">
+      <div className="flex-1 min-w-0 flex flex-col lg:pl-60">
         {/* Top Header */}
         <Header />
 
         {/* Network Disconnection / Reconnection Banner */}
         <OfflineBanner />
+
+        {/* Live Triggered Price Alert Toasts */}
+        <PriceAlertToast />
 
         {/* Main Content View with Pull-to-Refresh & Swipe Navigation */}
         <PullToRefresh onRefresh={handlePullRefresh}>
@@ -130,13 +138,15 @@ export const App: React.FC = () => {
       {selectedCoinForChart && (
         <Suspense
           fallback={
-            <div className="fixed inset-0 z-50 flex flex-col bg-[#f4f0e6] font-mono animate-pulse p-4">
-              <div className="flex justify-between items-center pb-3 border-b-2 border-stone-900 mb-3">
-                <div className="h-6 w-36 bg-stone-300 rounded" />
-                <div className="h-7 w-7 bg-stone-300 border border-stone-900 rounded" />
+            <div className="fixed inset-0 z-50 flex flex-col bg-slate-50 animate-pulse">
+              <div className="flex justify-between items-center px-4 py-3 bg-white border-b border-slate-200">
+                <div className="h-6 w-36 bg-slate-200/80 rounded-lg" />
+                <div className="h-8 w-8 bg-slate-200/80 rounded-lg" />
               </div>
-              <div className="h-8 w-44 bg-stone-300 rounded mb-4" />
-              <div className="flex-1 w-full bg-stone-200/80 border-2 border-stone-900 rounded-lg shadow-hard" />
+              <div className="p-4 flex-1 flex flex-col gap-3">
+                <div className="h-9 w-48 bg-slate-200/80 rounded-lg" />
+                <div className="flex-1 w-full bg-white border border-slate-200 rounded-xl shadow-xs" />
+              </div>
             </div>
           }
         >

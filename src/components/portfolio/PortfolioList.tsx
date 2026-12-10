@@ -14,6 +14,9 @@ const AddAssetModal = lazy(() =>
 const SellAssetModal = lazy(() =>
   import('./SellAssetModal').then((m) => ({ default: m.SellAssetModal }))
 );
+const EditAssetModal = lazy(() =>
+  import('./EditAssetModal').then((m) => ({ default: m.EditAssetModal }))
+);
 const SmartImportModal = lazy(() =>
   import('./SmartImportModal').then((m) => ({ default: m.SmartImportModal }))
 );
@@ -32,6 +35,7 @@ export const PortfolioList: React.FC = () => {
   const [isSmartImportOpen, setIsSmartImportOpen] = useState(false);
   const [selectedSymbolForBuy, setSelectedSymbolForBuy] = useState<string>('');
   const [assetToSell, setAssetToSell] = useState<PortfolioAsset | null>(null);
+  const [assetToEdit, setAssetToEdit] = useState<PortfolioAsset | null>(null);
   const [sortBy, setSortBy] = useState<SortOption>('value');
 
   const [showDetails, setShowDetails] = useState<boolean>(() => {
@@ -68,7 +72,6 @@ export const PortfolioList: React.FC = () => {
     return list;
   }, [portfolio, sortBy, valuationById]);
 
-  // Stable identities so React.memo on PortfolioItem survives every WS flush re-render
   const handleBuyMore = useCallback((symbol: string) => {
     setSelectedSymbolForBuy(symbol);
     setIsAddModalOpen(true);
@@ -80,6 +83,7 @@ export const PortfolioList: React.FC = () => {
   }, []);
 
   const handleSell = useCallback((item: PortfolioAsset) => setAssetToSell(item), []);
+  const handleEdit = useCallback((item: PortfolioAsset) => setAssetToEdit(item), []);
 
   const handleAddClose = useCallback(() => {
     setIsAddModalOpen(false);
@@ -88,11 +92,12 @@ export const PortfolioList: React.FC = () => {
 
   const handleSmartImportClose = useCallback(() => setIsSmartImportOpen(false), []);
   const handleSellClose = useCallback(() => setAssetToSell(null), []);
+  const handleEditClose = useCallback(() => setAssetToEdit(null), []);
 
   return (
-    <div className="flex flex-col pb-36 lg:pb-10 px-4 md:px-6 w-full font-mono">
+    <div className="flex flex-col pb-36 lg:pb-10 px-4 md:px-6 w-full">
       {/* Multi-Portfolio Group Tabs & Backup Toolbar */}
-      <div className="mt-3 stagger-item" style={{ '--stagger-idx': 0 } as React.CSSProperties}>
+      <div className="mt-4 stagger-item" style={{ '--stagger-idx': 0 } as React.CSSProperties}>
         <PortfolioGroupSwitcher />
       </div>
 
@@ -100,7 +105,7 @@ export const PortfolioList: React.FC = () => {
       <div className="lg:flex lg:items-start lg:gap-4">
         {/* Portfolio Top PnL Summary */}
         <div
-          className="stagger-item lg:w-80 lg:shrink-0 lg:sticky lg:top-17.5"
+          className="stagger-item lg:w-80 xl:w-88 lg:shrink-0 lg:sticky lg:top-17.5"
           style={{ '--stagger-idx': 1 } as React.CSSProperties}
         >
           <PortfolioSummary
@@ -115,25 +120,26 @@ export const PortfolioList: React.FC = () => {
         <div className="flex-1 min-w-0">
           {/* Assets List Section Header & Sorter */}
           <div
-            className="flex items-center justify-between px-1 mb-2.5 mt-4 lg:mt-0 stagger-item"
+            className="flex items-center justify-between px-1 mb-3 mt-4 lg:mt-0 stagger-item"
             style={{ '--stagger-idx': 2 } as React.CSSProperties}
           >
-            <div className="flex items-center gap-1.5 text-xs font-black text-stone-900 uppercase tracking-wider">
-              <Coins className="w-3.5 h-3.5" />
-              <span>VARLIKLARIM ({portfolio.length})</span>
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-600">
+              <Coins className="w-4 h-4 text-blue-600 stroke-[1.75]" />
+              <span className="tabular-nums">Varlıklarım ({portfolio.length})</span>
             </div>
 
             {portfolio.length > 1 && (
-              <div className="flex items-center gap-1 bg-white border-2 border-stone-900 px-2 py-0.5 rounded shadow-hard-sm">
-                <ArrowUpDown className="w-3 h-3 text-stone-600" />
+              <div className="flex items-center gap-1.5 bg-white border border-slate-300 px-2.5 py-1.5 rounded-lg shadow-2xs">
+                <ArrowUpDown className="w-3.5 h-3.5 text-slate-500 stroke-[1.75]" />
                 <select
+                  aria-label="Varlıkları sırala"
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value as SortOption)}
-                  className="bg-transparent text-[10px] font-bold text-stone-900 focus:outline-none cursor-pointer"
+                  className="bg-transparent text-xs font-medium text-slate-800 focus:outline-none cursor-pointer"
                 >
-                  <option value="value">DEĞERE GÖRE</option>
-                  <option value="pnl">K/Z GÖRE</option>
-                  <option value="name">İSME GÖRE</option>
+                  <option value="value">Değere Göre</option>
+                  <option value="pnl">Kâr / Zarara Göre</option>
+                  <option value="name">İsme Göre</option>
                 </select>
               </div>
             )}
@@ -141,7 +147,7 @@ export const PortfolioList: React.FC = () => {
 
           {/* Assets Items */}
           {sortedPortfolio.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 content-start">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-3 content-start">
               {sortedPortfolio.map((asset, idx) => (
                 <PortfolioItem
                   key={asset.id}
@@ -150,30 +156,33 @@ export const PortfolioList: React.FC = () => {
                   showPnL={showDetails}
                   onBuyMoreClick={handleBuyMore}
                   onSellClick={handleSell}
+                  onEditClick={handleEdit}
                 />
               ))}
             </div>
           ) : (
-            <div className="text-center py-10 px-4 rounded-lg bg-white border-2 border-dashed border-stone-900/60 shadow-hard-sm mt-2">
-              <div className="w-12 h-12 rounded-md bg-amber-200 border-2 border-stone-900 text-stone-900 flex items-center justify-center mx-auto mb-3 shadow-hard-sm">
-                <Coins className="w-6 h-6 stroke-2.5" />
+            <div className="forced-border-fallback text-center py-12 px-4 rounded-2xl bg-white border border-slate-200 shadow-xs mt-2">
+              <div className="w-12 h-12 rounded-xl bg-blue-50 border border-blue-100 text-blue-600 flex items-center justify-center mx-auto mb-3">
+                <Coins className="w-6 h-6 stroke-[1.75]" />
               </div>
-              <h3 className="text-sm font-black text-stone-900 mb-1">HENÜZ VARLIK BULUNMUYOR</h3>
-              <p className="text-xs text-stone-600 mb-4 max-w-xs mx-auto">
+              <h3 className="text-sm font-semibold text-slate-900 mb-1">Henüz varlık bulunmuyor</h3>
+              <p className="text-xs text-slate-500 mb-5 max-w-xs mx-auto leading-relaxed">
                 Portföyünüzü ve anlık kâr/zarar durumunuzu takip etmek için ilk varlığınızı ekleyin veya borsa listenizi yapıştırın.
               </p>
-              <div className="flex flex-wrap items-center justify-center gap-2">
+              <div className="flex flex-wrap items-center justify-center gap-2.5">
                 <button
+                  type="button"
                   onClick={() => setIsSmartImportOpen(true)}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-stone-100 hover:bg-stone-200 border-2 border-stone-900 text-stone-900 text-xs font-black rounded shadow-hard-sm btn-hard cursor-pointer"
+                  className="inline-flex items-center gap-1.5 min-h-10 px-4 py-2 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-xs font-semibold rounded-lg shadow-2xs transition-colors cursor-pointer active:scale-[0.98]"
                 >
-                  <Zap className="w-4 h-4 fill-amber-400 text-stone-900" /> Akıllı İçe Aktar
+                  <Zap className="w-4 h-4 text-blue-600 stroke-[1.75]" /> Akıllı İçe Aktar
                 </button>
                 <button
+                  type="button"
                   onClick={handleOpenAdd}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-amber-300 border-2 border-stone-900 text-stone-900 text-xs font-black rounded shadow-hard-sm btn-hard cursor-pointer"
+                  className="inline-flex items-center gap-1.5 min-h-10 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg shadow-xs transition-colors cursor-pointer active:scale-[0.98]"
                 >
-                  <Plus className="w-4 h-4 stroke-3" /> Tek Varlık Ekle
+                  <Plus className="w-4 h-4 stroke-[2]" /> Tek Varlık Ekle
                 </button>
               </div>
             </div>
@@ -203,6 +212,13 @@ export const PortfolioList: React.FC = () => {
       {assetToSell && (
         <Suspense fallback={null}>
           <SellAssetModal asset={assetToSell} isOpen onClose={handleSellClose} />
+        </Suspense>
+      )}
+
+      {/* Edit Modal */}
+      {assetToEdit && (
+        <Suspense fallback={null}>
+          <EditAssetModal asset={assetToEdit} isOpen onClose={handleEditClose} />
         </Suspense>
       )}
     </div>

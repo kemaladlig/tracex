@@ -97,150 +97,157 @@ export const SmartImportModal: React.FC<SmartImportModalProps> = ({ isOpen, onCl
       size="lg"
       variant="centered"
       title={
-        <span className="flex items-center gap-2">
-          <Zap className="w-5 h-5 fill-stone-900 shrink-0" />
-          AKILLI PORTFÖY İÇE AKTAR
+        <span className="flex items-center gap-2.5">
+          <span className="w-8 h-8 rounded-lg bg-blue-50 border border-blue-100 text-blue-600 flex items-center justify-center shrink-0">
+            <Zap className="w-4 h-4 stroke-[1.75]" />
+          </span>
+          <span>Akıllı Portföy İçe Aktar</span>
         </span>
       }
       subtitle="Binance TR / Web Kopyasını Yapıştırın"
     >
-        {/* Scrollable Body */}
-        <div className="p-3.5 overflow-y-auto space-y-3.5 text-xs flex-1">
-          {/* Info Hint */}
-          <div className="p-2.5 rounded bg-white border-2 border-stone-900 shadow-hard-sm">
-            <div className="flex items-start gap-2">
-              <FileText className="w-4 h-4 text-stone-900 shrink-0 mt-0.5" />
-              <div className="text-[11px] text-stone-700 leading-tight">
-                <span className="font-black text-stone-900 uppercase">Nasıl Kullanılır? </span>
-                Binance TR veya herhangi bir borsadaki varlık tablonuzu mouse ile seçip kopyalayın ve aşağıdaki kutuya yapıştırın. Sistem coinleri ve bakiyeleri otomatik ayıklar.
-              </div>
+      {/* Scrollable Body */}
+      <div className="p-5 overflow-y-auto space-y-4 text-xs flex-1 no-scrollbar">
+        {/* Info Hint */}
+        <div className="p-3.5 rounded-xl bg-blue-50/60 border border-blue-200/70">
+          <div className="flex items-start gap-2.5">
+            <FileText className="w-4 h-4 text-blue-600 shrink-0 mt-0.5 stroke-[1.75]" />
+            <div className="text-xs text-slate-600 leading-relaxed">
+              <strong className="font-semibold text-slate-900">Nasıl Kullanılır? </strong>
+              Binance TR veya herhangi bir borsadaki varlık tablonuzu seçip kopyalayın ve aşağıdaki alana yapıştırın. Sistem coinleri ve bakiyeleri otomatik ayıklar.
             </div>
           </div>
+        </div>
 
-          {/* Text Input Box */}
-          <div>
-            <div className="flex items-center justify-between mb-1 text-[11px] font-bold text-stone-900">
-              <span>Borsa Metnini veya Listeyi Yapıştırın:</span>
-              {drafts.length > 0 && (
-                <span className="text-emerald-700 font-black">
-                  ✓ {drafts.length} Varlık Tespit Edildi
-                </span>
-              )}
-            </div>
-            <textarea
-              rows={4}
-              value={rawText}
-              onChange={(e) => setRawText(e.target.value)}
-              placeholder="Örnek: Binance TR bakiyelerini buraya yapıştırın veya:&#10;BTC 0.05&#10;ETH 1.2&#10;SOL 15"
-              className="w-full p-2.5 bg-white border-2 border-stone-900 rounded text-xs font-mono focus:outline-none focus:bg-amber-50/50 shadow-hard-sm resize-none placeholder:text-stone-400"
-            />
+        {/* Text Input Box */}
+        <div>
+          <div className="flex items-center justify-between mb-1.5 text-xs font-medium text-slate-700">
+            <label htmlFor="smart-import-textarea">Borsa Metnini veya Listeyi Yapıştırın</label>
+            {drafts.length > 0 && (
+              <span className="text-emerald-700 font-semibold tabular-nums">
+                ✓ {drafts.length} Varlık Tespit Edildi
+              </span>
+            )}
           </div>
+          <textarea
+            id="smart-import-textarea"
+            rows={4}
+            value={rawText}
+            onChange={(e) => setRawText(e.target.value)}
+            placeholder="Örnek: Binance TR bakiyelerini buraya yapıştırın veya:&#10;BTC 0.05&#10;ETH 1.2&#10;SOL 15"
+            className="w-full p-3 bg-white border border-slate-300 rounded-xl text-xs font-mono text-slate-900 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 resize-y placeholder:text-slate-400"
+          />
+        </div>
 
-          {/* Pricing Policy Toggle */}
-          <div className="p-2 bg-stone-100 border-2 border-stone-900 rounded flex items-center justify-between shadow-hard-sm">
-            <div className="flex items-center gap-1.5">
-              <HelpCircle className="w-3.5 h-3.5 text-stone-700 shrink-0" />
-              <span className="text-[10px] font-bold text-stone-800">
-                Alış fiyatı bilinmeyenleri canlı piyasa fiyatından başlat
+        {/* Pricing Policy Toggle */}
+        <label className="p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between gap-3 cursor-pointer">
+          <div className="flex items-center gap-2">
+            <HelpCircle className="w-4 h-4 text-slate-500 shrink-0 stroke-[1.75]" />
+            <span className="text-xs font-medium text-slate-700">
+              Alış fiyatı bilinmeyenleri canlı piyasa fiyatından başlat
+            </span>
+          </div>
+          <input
+            type="checkbox"
+            checked={useLivePriceDefault}
+            onChange={(e) => setUseLivePriceDefault(e.target.checked)}
+            className="w-4 h-4 accent-blue-600 cursor-pointer shrink-0"
+          />
+        </label>
+
+        {/* Parsed Assets Preview Table */}
+        {drafts.length > 0 ? (
+          <div className="space-y-2">
+            <div className="flex items-center justify-between text-xs font-semibold text-slate-700">
+              <span>Algılanan Varlıklar ({drafts.length})</span>
+              <span className="text-slate-500 font-medium tabular-nums">
+                Tahmini Toplam: <strong className="text-slate-900">{formatBalance(totalCalculatedValue)}</strong>
               </span>
             </div>
-            <input
-              type="checkbox"
-              checked={useLivePriceDefault}
-              onChange={(e) => setUseLivePriceDefault(e.target.checked)}
-              className="w-4 h-4 accent-amber-500 cursor-pointer"
-            />
-          </div>
 
-          {/* Parsed Assets Preview Table */}
-          {drafts.length > 0 ? (
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between text-[11px] font-black text-stone-900 uppercase">
-                <span>Algılanan Varlıklar ({drafts.length})</span>
-                <span className="text-stone-600">
-                  Tahmini Toplam: {formatBalance(totalCalculatedValue)}
-                </span>
-              </div>
-
-              <div className="border-2 border-stone-900 rounded bg-white divide-y max-h-56 overflow-y-auto shadow-hard-sm">
-                {drafts.map((asset, idx) => {
-                  const livePrice = tickers[asset.symbol]?.price;
-                  return (
-                    <div
-                      key={asset.symbol}
-                      className="p-2 flex items-center justify-between gap-2 hover:bg-stone-50 text-[11px]"
-                    >
-                      <div className="w-24 shrink-0">
-                        <span className="font-black text-stone-900 block text-xs">{asset.baseAsset}</span>
-                        <span className="text-[9px] text-stone-500 font-bold block truncate">
-                          Miktar: {asset.amount}
-                        </span>
-                      </div>
-
-                      <div className="flex-1 flex items-center gap-1.5 justify-end">
-                        <div className="text-right">
-                          <label className="block text-[8px] font-bold uppercase text-stone-500">
-                            Maliyet ($)
-                          </label>
-                          <input
-                            type="number"
-                            step="any"
-                            value={asset.priceInput}
-                            onChange={(e) => handlePriceChange(idx, e.target.value)}
-                            placeholder={livePrice ? String(livePrice) : 'Maliyet'}
-                            className="w-24 px-1.5 py-0.5 bg-stone-50 border border-stone-900 rounded text-right font-bold text-stone-900 focus:outline-none focus:bg-white text-[11px]"
-                          />
-                        </div>
-
-                        <button
-                          onClick={() => handleRemoveItem(idx)}
-                          title="Listeden Kaldır"
-                          className="p-1 text-stone-400 hover:text-rose-600 cursor-pointer ml-1"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
+            <div className="border border-slate-200 rounded-xl bg-white divide-y divide-slate-100 max-h-56 overflow-y-auto">
+              {drafts.map((asset, idx) => {
+                const livePrice = tickers[asset.symbol]?.price;
+                return (
+                  <div
+                    key={asset.symbol}
+                    className="p-3 flex items-center justify-between gap-2.5 hover:bg-slate-50 text-xs transition-colors"
+                  >
+                    <div className="w-24 shrink-0">
+                      <span className="font-semibold text-slate-900 block text-xs">{asset.baseAsset}</span>
+                      <span className="text-[11px] text-slate-500 font-medium block truncate tabular-nums">
+                        Miktar: {asset.amount}
+                      </span>
                     </div>
-                  );
-                })}
-              </div>
-            </div>
-          ) : rawText.trim().length > 0 ? (
-            <div className="p-3 bg-amber-100/70 border-2 border-stone-900 rounded text-center text-xs text-stone-700">
-              Metin içerisinde uygun bir bakiye formatı bulunamadı. Lütfen coin sembolü ve miktar içerdiğinden emin olun.
-            </div>
-          ) : null}
 
-          {feedbackMessage && (
-            <div className="p-2.5 bg-emerald-100 border-2 border-stone-900 rounded text-center font-bold text-xs text-emerald-900 flex items-center justify-center gap-1.5 shadow-hard-sm">
-              <Check className="w-4 h-4 stroke-3" />
-              <span>{feedbackMessage}</span>
+                    <div className="flex-1 flex items-center gap-2 justify-end">
+                      <div className="text-right">
+                        <label className="block text-[11px] font-medium text-slate-500 mb-0.5">
+                          Maliyet ($)
+                        </label>
+                        <input
+                          type="number"
+                          step="any"
+                          value={asset.priceInput}
+                          onChange={(e) => handlePriceChange(idx, e.target.value)}
+                          placeholder={livePrice ? String(livePrice) : 'Maliyet'}
+                          className="w-24 px-2 py-1 bg-white border border-slate-300 rounded-md text-right font-semibold text-slate-900 tabular-nums focus:outline-none focus:border-blue-600 text-xs"
+                        />
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveItem(idx)}
+                        title="Listeden Kaldır"
+                        aria-label={`${asset.baseAsset} listeden kaldır`}
+                        className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-md transition-colors cursor-pointer ml-1"
+                      >
+                        <Trash2 className="w-4 h-4 stroke-[1.75]" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
-          )}
-        </div>
+          </div>
+        ) : rawText.trim().length > 0 ? (
+          <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-xl text-center text-xs text-amber-800">
+            Metin içerisinde uygun bir bakiye formatı bulunamadı. Lütfen coin sembolü ve miktar içerdiğinden emin olun.
+          </div>
+        ) : null}
 
-        {/* Footer */}
-        <div className="p-3 border-t-2 border-stone-900 bg-white flex items-center justify-between gap-2">
-          <button
-            onClick={onClose}
-            className="px-3 py-2 border-2 border-stone-900 rounded text-xs font-black text-stone-700 hover:bg-stone-100 cursor-pointer"
-          >
-            İptal
-          </button>
+        {feedbackMessage && (
+          <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-center font-semibold text-xs text-emerald-800 flex items-center justify-center gap-2">
+            <Check className="w-4 h-4 stroke-[2]" />
+            <span>{feedbackMessage}</span>
+          </div>
+        )}
+      </div>
 
-          <button
-            onClick={handleImportAll}
-            disabled={drafts.length === 0}
-            className={`flex items-center gap-1.5 px-4 py-2 border-2 border-stone-900 text-xs font-black rounded shadow-hard-sm btn-hard cursor-pointer ${
-              drafts.length > 0
-                ? 'bg-amber-300 hover:bg-amber-400 text-stone-900'
-                : 'bg-stone-200 text-stone-400 cursor-not-allowed border-stone-400 shadow-none'
-            }`}
-          >
-            <span>{drafts.length} Varlığı Portföye Aktar</span>
-            <ArrowRight className="w-4 h-4 stroke-2.5" />
-          </button>
-        </div>
+      {/* Footer */}
+      <div className="p-4 border-t border-slate-200 bg-slate-50/90 flex items-center justify-between gap-2.5 shrink-0">
+        <button
+          type="button"
+          onClick={onClose}
+          className="min-h-11 px-4 py-2 bg-white hover:bg-slate-50 border border-slate-300 rounded-lg text-xs font-semibold text-slate-700 transition-colors cursor-pointer"
+        >
+          İptal
+        </button>
+
+        <button
+          type="button"
+          onClick={handleImportAll}
+          disabled={drafts.length === 0}
+          className={`flex items-center gap-1.5 min-h-11 px-5 py-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
+            drafts.length > 0
+              ? 'bg-blue-600 hover:bg-blue-700 text-white shadow-xs active:scale-[0.98]'
+              : 'bg-slate-200 text-slate-400 cursor-not-allowed'
+          }`}
+        >
+          <span className="tabular-nums">{drafts.length} Varlığı Portföye Aktar</span>
+          <ArrowRight className="w-4 h-4 stroke-[1.75]" />
+        </button>
+      </div>
     </Modal>
   );
 };

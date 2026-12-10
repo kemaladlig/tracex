@@ -129,17 +129,17 @@ export const AnalyticsView: FC = () => {
 
   if (!analyticsData || !hasCurrentAnalyticsShape) {
     return (
-      <div className="px-3 pb-24 pt-6 font-mono md:px-6 lg:pb-10">
-        <section className="border-2 border-stone-900 bg-white p-5 shadow-hard">
-          <div className="flex items-center gap-2 text-rose-700">
-            <AlertTriangle className="h-5 w-5" />
-            <h1 className="text-sm font-black uppercase">Analiz verileri alınamadı</h1>
+      <div className="px-4 pb-24 pt-6 md:px-6 lg:pb-10">
+        <section className="forced-border-fallback rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+          <div className="flex items-center gap-2 text-rose-600">
+            <AlertTriangle className="h-5 w-5 stroke-[1.75]" />
+            <h1 className="text-base font-semibold text-slate-900">Analiz verileri alınamadı</h1>
           </div>
-          <p className="mt-2 font-sans text-sm text-stone-600">Bağlantını kontrol edip analiz terminalini yeniden yükle.</p>
+          <p className="mt-2 text-sm text-slate-600">Bağlantını kontrol edip analiz terminalini yeniden yükle.</p>
           <button
             type="button"
             onClick={() => void loadData(true)}
-            className="mt-4 min-h-11 cursor-pointer rounded border-2 border-stone-900 bg-amber-300 px-4 text-xs font-black uppercase shadow-hard-sm btn-hard"
+            className="mt-4 min-h-11 cursor-pointer rounded-lg bg-blue-600 hover:bg-blue-700 px-4 text-xs font-semibold text-white shadow-xs transition-colors active:scale-[0.98]"
           >
             Tekrar dene
           </button>
@@ -197,16 +197,16 @@ export const AnalyticsView: FC = () => {
   ];
 
   return (
-    <div className="px-3 pb-24 pt-3 font-mono md:px-6 lg:pb-10">
+    <div className="px-4 pb-24 pt-4 md:px-6 lg:pb-10">
       <TerminalPageHeader
-        kicker="[TX // Market intelligence]"
-        title="Analiz terminali"
+        kicker="Piyasa İstihbaratı"
+        title="Analiz Terminali"
         subtitle="Piyasa rejimi, vadeli likidite ve zincir üstü döngü"
-        icon={<BarChart3 className="h-5 w-5" />}
+        icon={<BarChart3 className="h-5 w-5 stroke-[1.75]" />}
         status={
           <div className="hidden text-right sm:block">
-            <p className="text-[8px] font-black uppercase text-stone-400">Son tarama</p>
-            <p className="text-[9px] font-bold text-stone-700">{formatDateTime(meta.updatedAt)}</p>
+            <p className="text-[11px] font-medium text-slate-500">Son tarama</p>
+            <p className="text-xs font-semibold text-slate-700 tabular-nums">{formatDateTime(meta.updatedAt)}</p>
           </div>
         }
         action={
@@ -216,9 +216,9 @@ export const AnalyticsView: FC = () => {
             disabled={isRefreshing}
             aria-label="Analiz verilerini yenile"
             title="Verileri yenile"
-            className="flex h-11 w-11 cursor-pointer items-center justify-center rounded border-2 border-stone-900 bg-amber-300 shadow-hard-sm btn-hard disabled:cursor-wait disabled:opacity-60"
+            className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shadow-2xs transition-colors disabled:cursor-wait disabled:opacity-60 active:scale-[0.98]"
           >
-            <RefreshCw className={`h-4 w-4 text-stone-950 ${isRefreshing ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`h-4 w-4 stroke-[1.75] ${isRefreshing ? 'animate-spin text-blue-600' : ''}`} />
           </button>
         }
       />
@@ -235,7 +235,7 @@ export const AnalyticsView: FC = () => {
       {meta.isPartiallyStale && (
         <StatusBanner
           title={`${meta.staleSections.length} kaynak gecikti`}
-          detail={`${meta.staleSections.join(' · ')} — ilgili kartlar soluk gösteriliyor.`}
+          detail={`${meta.staleSections.join(' · ')} — ilgili kartlar gecikmeli olarak işaretlendi.`}
           className="mb-3"
         />
       )}
@@ -268,13 +268,13 @@ export const AnalyticsView: FC = () => {
             />
 
             <section aria-labelledby="quick-scan-title">
-              <div className="mb-2 flex items-center justify-between gap-2">
-                <h2 id="quick-scan-title" className="text-[9px] font-black uppercase tracking-[0.18em] text-stone-500">
-                  Hızlı tarama
+              <div className="mb-2.5 flex items-center justify-between gap-2">
+                <h2 id="quick-scan-title" className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  Hızlı Tarama
                 </h2>
-                <span className="text-[8px] font-bold uppercase text-stone-400">Detay için dokun</span>
+                <span className="text-[11px] font-medium text-slate-500">Detay için dokun</span>
               </div>
-              <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+              <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
                 {quickSignals.map((signal) => (
                   <MetricTile
                     key={signal.label}
@@ -318,7 +318,7 @@ export const AnalyticsView: FC = () => {
         )}
       </div>
 
-      <footer className="mt-4 border-2 border-stone-900 bg-white px-3 py-2.5 font-sans text-[10px] leading-relaxed text-stone-600 shadow-hard-xs">
+      <footer className="mt-5 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs leading-relaxed text-slate-500">
         Bu ekran bilgilendirme amaçlıdır; yatırım tavsiyesi değildir. On-chain ve vadeli göstergeler gecikmeli ya da önbellekten gelebilir.
       </footer>
     </div>

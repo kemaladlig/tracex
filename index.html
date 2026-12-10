@@ -6,13 +6,13 @@
     <link rel="apple-touch-icon" href="/icon.png" />
     <link rel="manifest" href="/manifest.json" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content" />
-    <meta name="theme-color" content="#f4f0e6" />
+    <meta name="theme-color" content="#f8fafc" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <title>TraceX - Kripto & Portföy</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
     <style>
       #splash-screen {
         position: fixed;
@@ -21,9 +21,9 @@
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        background-color: #f4f0e6;
-        font-family: 'Space Mono', monospace, -apple-system, sans-serif;
-        color: #1c1917;
+        background-color: #f8fafc;
+        font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        color: #0f172a;
         z-index: 99999;
         user-select: none;
         overflow: hidden;
@@ -32,7 +32,7 @@
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 16px;
+        gap: 18px;
       }
       .candle-bar {
         transform-box: fill-box;
@@ -45,43 +45,40 @@
       .c-4 { animation-delay: 0.35s; }
       .c-5 { animation-delay: 0.45s; }
       @keyframes candlePulse {
-        0% { transform: scaleY(0.8); }
-        100% { transform: scaleY(1.2); }
+        0% { transform: scaleY(0.84); opacity: 0.85; }
+        100% { transform: scaleY(1.16); opacity: 1; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .candle-bar { animation: none; }
       }
     </style>
   </head>
-  <body class="bg-[#f4f0e6] text-stone-900 antialiased selection:bg-amber-200">
+  <body class="bg-slate-50 text-slate-900 antialiased selection:bg-blue-100 selection:text-blue-900">
     <div id="root">
       <div id="splash-screen">
         <div class="splash-content">
-          <div style="display: flex; align-items: center; gap: 8px;">
-            <div style="width: 28px; height: 28px; background: #1c1917; color: #f59e0b; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 15px; border: 2px solid #1c1917; box-shadow: 2px 2px 0px #1c1917;">
-              ₿
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <div style="width: 32px; height: 32px; background: #0f172a; color: #ffffff; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; letter-spacing: -0.02em; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.16);">
+              TX
             </div>
-            <span style="font-weight: 900; font-size: 18px; letter-spacing: 0.12em;">TRACEX</span>
+            <span style="font-weight: 600; font-size: 18px; letter-spacing: -0.02em; color: #0f172a;">TraceX</span>
           </div>
 
-          <!-- Sharp Geometric Japanese Candlesticks Animation -->
-          <svg width="120" height="44" viewBox="0 0 120 44" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <!-- Candle 1: Red -->
-            <line x1="14" y1="6" x2="14" y2="38" stroke="#1c1917" stroke-width="1.5" />
-            <rect class="candle-bar c-1" x="9" y="16" width="10" height="14" fill="#dc2626" stroke="#1c1917" stroke-width="1.5" rx="1" />
+          <svg width="112" height="40" viewBox="0 0 112 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <line x1="12" y1="6" x2="12" y2="34" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round" />
+            <rect class="candle-bar c-1" x="8" y="14" width="8" height="13" fill="#ef4444" rx="2" />
 
-            <!-- Candle 2: Green -->
-            <line x1="38" y1="4" x2="38" y2="36" stroke="#1c1917" stroke-width="1.5" />
-            <rect class="candle-bar c-2" x="33" y="14" width="10" height="16" fill="#16a34a" stroke="#1c1917" stroke-width="1.5" rx="1" />
+            <line x1="34" y1="4" x2="34" y2="32" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round" />
+            <rect class="candle-bar c-2" x="30" y="12" width="8" height="15" fill="#10b981" rx="2" />
 
-            <!-- Candle 3: Red -->
-            <line x1="62" y1="10" x2="62" y2="40" stroke="#1c1917" stroke-width="1.5" />
-            <rect class="candle-bar c-3" x="57" y="18" width="10" height="12" fill="#dc2626" stroke="#1c1917" stroke-width="1.5" rx="1" />
+            <line x1="56" y1="9" x2="56" y2="36" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round" />
+            <rect class="candle-bar c-3" x="52" y="16" width="8" height="12" fill="#ef4444" rx="2" />
 
-            <!-- Candle 4: Green -->
-            <line x1="86" y1="2" x2="86" y2="34" stroke="#1c1917" stroke-width="1.5" />
-            <rect class="candle-bar c-4" x="81" y="10" width="10" height="18" fill="#16a34a" stroke="#1c1917" stroke-width="1.5" rx="1" />
+            <line x1="78" y1="3" x2="78" y2="30" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round" />
+            <rect class="candle-bar c-4" x="74" y="9" width="8" height="16" fill="#10b981" rx="2" />
 
-            <!-- Candle 5: Bullish Green -->
-            <line x1="110" y1="0" x2="110" y2="30" stroke="#1c1917" stroke-width="1.5" />
-            <rect class="candle-bar c-5" x="105" y="4" width="10" height="20" fill="#16a34a" stroke="#1c1917" stroke-width="1.5" rx="1" />
+            <line x1="100" y1="1" x2="100" y2="27" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round" />
+            <rect class="candle-bar c-5" x="96" y="4" width="8" height="18" fill="#10b981" rx="2" />
           </svg>
         </div>
       </div>
